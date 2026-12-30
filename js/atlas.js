@@ -16,8 +16,8 @@ const Atlas = (() => {
       out+=box(-20,-5,2600,height,'#091322');
       out+=text(20,61,'뿌리 아래   /   하층 상세도',45,'#fff1ca');
       out+=text(2533,58,'44개 방    ·    ◆  능력 계승      ♢  이슬      ◎  보스 터      ●  출구      ▣  통과 조건',27,'#d2dfed','end');
-      out+=text(24,118,'같은 면에 흰 틈이 있는 방끼리 오갈 수 있다.   05 하부에서 06을 돌아 05 상부로 올라간다.',25,'#acc1cf');
-      out+=text(2533,118,'밝은 선은 바닥   /   짙은 면은 암반   /   붉은 갓은 반동   /   금색 고리는 실 발사 지점',25,'#acc1cf','end');
+      out+=text(24,118,'흰 표시는 이웃 방으로 통하는 길이다.   05 하부에서 06을 돌아 05 상부로 올라간다.',25,'#acc1cf');
+      out+=text(2533,118,'밝은 선은 바닥   /   짙은 면은 암반   /   민트색 화살표는 기류   /   금색 고리는 실 고리',25,'#acc1cf','end');
     }
     out+='<g transform="translate(0 '+top+')">';
     for(let r of Object.values(rooms)){
@@ -26,11 +26,19 @@ const Atlas = (() => {
       const visited=state?.seen.has(r.id);
       const tx=v=>Math.round(10+v/r.w*(w-20)),ty=v=>Math.round(40+v/r.h*(h-47));
       out+='<g transform="translate('+x+' '+y+')" '+(print?'':'role="button" tabindex="0" data-id="'+r.id+'" aria-label="'+r.name+' 답사"')+'>';
-      out+=box(2,2,w-4,h-4,color,'class="tile" rx="6" stroke="'+(here?'#fff3ad':color)+'" stroke-width="'+(here?6:2)+'" fill-opacity="'+(here?.46:visited?.28:.14)+'"');
+      // Trace the left wall upwards and the right wall downwards.
+      const left=r.bands.map(([a,t,,b])=>[tx(a),ty(b),tx(a),ty(t)]);
+      const right=r.bands.map(([,t,a,b])=>[tx(a),ty(t),tx(a),ty(b)]).reverse();
+      const outline='M'+left.concat(right).flat().join(' ')+'Z';
+      const clip='room-'+r.id;
+      out+=box(2,2,w-4,h-4,'transparent');
+      out+='<clipPath id="'+clip+'">'+path(outline,'white')+'</clipPath>';
+      out+='<path class="tile" d="'+outline+'" stroke="'+(here?'#fff3ad':color)+'" stroke-width="'+(here?5:2)+'" fill="'+color+'" fill-opacity="'+(here?.46:visited?.28:.14)+'"/>';
       out+=text(14,35,r.id,22,color);
       out+=text(57,35,r.name,22,here?'#fff7a3':'#f2f6fd');
       if(here)out+=circle(w-19,23,8,'#ffeb8b','#fff');
       // Rock is one silhouette. Bright lines mark the places to stand.
+      out+='<g clip-path="url(#'+clip+')">';
       let rock='',floors='';
       for(let s of r.surfaces){
         const l=tx(s.x),u=ty(s.y),len=tx(s.x+s.width)-l,wall=s.kind==='bark';
@@ -41,6 +49,11 @@ const Atlas = (() => {
         else out+=box(l,u-1,len,3,s.kind==='cap'?'#ff817e':s.kind==='shell'?'#ffba6b':color);
       }
       out+=path(rock,color).replace('/>',' opacity=".34"/>')+path(floors,'none',color,2);
+      out+='</g>';
+      if(r.vent){
+        const x=tx(r.vent.x),y=ty(r.vent.top);
+        out+=path('M'+x+' '+ty(r.vent.y)+'V'+y+'m-6 6l6 -6 6 6','none','#77ffde',3);
+      }
       for(let a of r.anchors)out+=circle(tx(a[0]),ty(a[1]),6,'#252743','#ffe496');
       for(let a of r.presses)out+=path('M'+tx(a[0])+' '+(ty(a[1])-9)+'l-8 -16h16Z','#ff896e');
       for(let d of r.paths)out+=circle(tx(d.x),ty(d.y)-4,5,'#fff4ce');

@@ -17,14 +17,14 @@ document.getElementById('open-plan').href=URL.createObjectURL(new Blob([Atlas.la
 </script>
 </body>`);
 write('below-roots.html',html);
-const rows=[['방 ID','지역','방 이름','너비 px','높이 px','지면과 발판','인접 방과 관문','계승','보스 터','이슬','실 고리','버섯 갓','압착 뿌리','종점','기믹']];
+const rows=[['방 ID','지역','방 이름','형태','층수','너비 px','높이 px','지면과 발판','인접 방과 관문','계승','보스 터','이슬','실 고리','버섯 갓','압착 뿌리','종점','기믹']];
 for(let r of Object.values(world.rooms)){
   const paths=r.paths.map(d=>{
     const requirement=d.need==='latch'?'L2 빗장 해제':world.skills[d.need]?.[0];
     return d.to+(requirement?' ('+requirement+')':'');
   });
-  rows.push([r.id,world.zones[r.zone][0],r.name,r.w,r.h,r.surfaces.length,paths.join(' / '),
+  rows.push([r.id,world.zones[r.zone][0],r.name,r.shape,r.floors.length,r.w,r.h,r.surfaces.length,paths.join(' / '),
     r.gift?world.skills[r.gift[0]][0]:'',r.boss||'',Number(!!r.dew),r.anchors.length,
     r.surfaces.filter(q=>q.kind==='cap').length,r.presses.length,r.exit?.[0]||'',terrain.label(r)]);
 }
-write('lower-rooms.csv','\ufeff'+rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n');
+write('lower-rooms.csv','\ufeff'+rows.map(row=>row.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(',')).join('\n')+'\n');

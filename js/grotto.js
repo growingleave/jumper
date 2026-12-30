@@ -573,10 +573,30 @@ const Paint = (() => {
       c.restore()
     }
   }
+  function updraft({x,y,top},time){
+    c.save();
+    const span=y-top;
+    c.fillStyle=gradient(c.createLinearGradient(x-108,y,x+108,y),['#62efdc00','#62efdc27','#62efdc00']);
+    c.fillRect(x-108,top,216,span);
+    for(let i=0;i<26;i++){
+      const t=(time*(.43+.09*(i%4))+i*.618)%1;
+      const u=x+sin(i*17)*80+sin(t*tau+i)*16,v=y-span*t;
+      c.globalAlpha=.85*sin(PI*t);
+      if(i%4===0)leaf(u,v,17,7,sin(i+7*t),'#8af9d1','#dcfff7');
+      else poly([u,v,u-3,v+14,u+1,v+35],null,'#b3fff2',1.4);
+    }
+    c.globalAlpha=.8;
+    for(let i=0;i<2;i++){
+      const v=y-54-i*17-6*sin(4*time);
+      poly([x-18,v,x,v-11,x+18,v],null,'#bdfff5',3);
+    }
+    c.restore();
+  }
   function scene(ctx,state){
     const {cam}=state;
     c.drawImage(scenery,-cam.x/(room.w-1280)*(scenery.width-1280),-cam.y/(room.h-720)*(scenery.height-720));
     c.translate(-cam.x,-cam.y);
+    if(room.vent)updraft(room.vent,state.t);
     for(let i=Math.floor(cam.x/size);i*size<cam.x+1280;i++){
       for(let j=Math.floor(cam.y/size);j*size<cam.y+720;j++)ctx.drawImage(tile(i,j),i*size,j*size);
     }

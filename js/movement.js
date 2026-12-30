@@ -30,6 +30,11 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
     }).filter(item=>item.len<=705).sort((a,b)=>a.score-b.score);
     return candidates[0]?.anchor;
   }
+  function ride(){
+    const a=s.player;
+    if(!Terrain.inVent(World.rooms[s.id],a)||a.rope||a.dash||a.sting)return;
+    a.lift=true;a.floor=-1;a.charge=0;a.coyote=0;a.buffer=0;a.drop=-1;
+  }
   function down(k){
     const room=World.rooms[s.id];
     if(pressed(k))return;
@@ -83,6 +88,7 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
         a.x+=support.x-support.prevX;a.y+=support.y-support.prevY;
       }
     }
+    if(a.lift&&(a.rope||a.dash||a.sting))a.lift=false;
     if(a.rope){
       const [x,y]=a.rope, dx=x-a.x,dy=y-a.y,dist=Math.hypot(dx,dy),mult=1350*dt;
       const nextX=a.x+dx*Math.min(1,mult/(dist||1)),nextY=a.y+dy*Math.min(1,mult/(dist||1));
@@ -132,7 +138,10 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
       const [wall,base,top]=room.seal;
       if(a.y>top&&a.y<=base+1&&(a.x-wall)*push>-50&&(prevX-wall)*push<=-50)a.x=wall-50*push;
     }
-    if(a.dash)a.dash=Math.max(0,a.dash-dt);
+    if(a.lift){
+      a.lift=Terrain.inVent(room,a);
+      a.vy=a.lift?-560:-210;
+    }else if(a.dash)a.dash=Math.max(0,a.dash-dt);
     else a.vy=Math.min(1210,a.vy+1920*dt);
     const prevY=a.y;
     a.y+=a.vy*dt;
@@ -197,5 +206,5 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
   function cancelInput(){
     held.clear();s.aim=false;s.player.charge=0;s.player.buffer=0;
   }
-  return {place,down,up,step,cancelInput,change};
+  return {place,ride,down,up,step,cancelInput,change};
 }

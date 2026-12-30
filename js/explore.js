@@ -16,7 +16,7 @@ const Expedition=(()=>{
     $('notice').textContent=str;noticeTime=seconds;
   }
   function snapshot(){
-    return {id:s.id,skills:[...s.skills],seen:[...s.seen],dew:[...s.dew],ends:[...s.ends],changes:[...s.changes],start,version:3};
+    return {id:s.id,skills:[...s.skills],seen:[...s.seen],dew:[...s.dew],ends:[...s.ends],changes:[...s.changes],start,version:4};
   }
   function save(){
     if(!saved)try{localStorage.setItem(storage,JSON.stringify(snapshot()))}catch{}
@@ -24,11 +24,11 @@ const Expedition=(()=>{
   function restore(data){
     for(let k of ['seen','skills','dew','ends','changes'])s[k]=new Set(data?.[k]||[]);
     // Broken walls are stored by surface number, which changed with the new terrain.
-    if(data&&data.version!==3)for(const c of s.changes)if(c.includes(':broken'))s.changes.delete(c);
+    if(data&&data.version!==4)for(const c of s.changes)if(c.includes(':broken'))s.changes.delete(c);
     if(!rooms[data?.id]||!data.start)enter('A1',point(rooms.A1,rooms.A1.start));
     else {
       const r=rooms[data.id];
-      const entry=data.version===3&&validSpawn(r,data.start)?data.start:r.start?point(r,r.start):r.paths[0].spawn;
+      const entry=data.version===4&&validSpawn(r,data.start)?data.start:r.start?point(r,r.start):r.paths[0].spawn;
       enter(data.id,entry);
     }
   }
@@ -127,6 +127,8 @@ const Expedition=(()=>{
         hint=directions[path.side]+'  '+(room.zone===dest.zone?dest.name:zones[dest.zone][0]);
         if(path.side==='down')hint+='  ·  아래로 낙하';
       }
+    }else if(Terrain.inVent(room,a)&&!a.lift&&a.y>room.vent.top+80){
+      hint=action+'기류 타기';
     }else if(room.nut&&!Terrain.has(s,'weight')&&Math.abs(a.x-s.live.nut)<240&&Math.abs(a.y-room.seal[1])<135){
       hint='← 씨앗을 밀어 저울에 올리기';
     }else if(q?.kind==='cap'&&s.skills.has('sting'))hint=touch?'점프 후 찌르기':'점프 후 X  ·  버섯 반동';
@@ -145,7 +147,7 @@ const Expedition=(()=>{
     }
   }
   function use(){
-    const d=nearby(); if(!d)return;
+    const d=nearby(); if(!d)return motion.ride();
     if(d.gift){
       s.skills.add(d.gift);hud();save();
       notify('◆  '+skills[d.gift][0]+'   ·   '+skills[d.gift][2],4);
@@ -234,7 +236,7 @@ const Expedition=(()=>{
   $('chart').onclick=e=>{let id=e.target.closest('[data-id]')?.dataset.id;if(id)inspect(id)};
   for(let k of ['pointerover','focusin'])$('chart').addEventListener(k,e=>{
     const r=rooms[e.target.closest('[data-id]')?.dataset.id];
-    if(r)$('inspect').textContent=zones[r.zone][0]+'  /  '+r.name+'  ·  '+(Terrain.label(r).split(' · ')[0]||'답사하기');
+    if(r)$('inspect').textContent=zones[r.zone][0]+'  /  '+r.name+'  ·  '+r.shape+'  ·  '+(Terrain.label(r).split(' · ')[0]||'답사하기');
   });
   // Mouse clicks leave focus on the game, so Space still jumps afterwards.
   document.querySelector('nav').onmousedown=e=>e.preventDefault();

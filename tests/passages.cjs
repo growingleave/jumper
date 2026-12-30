@@ -70,4 +70,16 @@ for(const r of Object.values(world.rooms)){
   m.down('right');run(60);assert(s.player.x<q.x,r.id+' seam is open');
   m.down('dash');run(45);assert(terrain.has(s,'broken',i),r.id);
 }
-console.log(tested,'passage directions, locks, blossoms, counterweight, breakable floors, rafts, crumbling ledges and dash walls passed');
+// The updraft is opt-in. Ordinary climbing is checked without ride() in climbing.cjs.
+for(const r of Object.values(world.rooms)){
+  if(!r.vent)continue;
+  const {x,y,top}=r.vent;
+  const index=r.surfaces.findIndex(q=>q.y===y&&q.x<=x&&q.x+q.width>=x);
+  assert(index>=0,r.id+' vent base');
+  const {s,m,run}=visit(r,{index,x,y});
+  run(20);assert.equal(s.player.y,y);
+  m.ride();run(200);
+  assert.equal(s.player.y,top+80,r.id+' missed upper landing');
+  assert(s.player.floor>=0);
+}
+console.log(tested,'passage directions, locks, blossoms, counterweight, breakable floors, rafts, crumbling ledges, dash walls and updrafts passed');

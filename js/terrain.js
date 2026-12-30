@@ -14,7 +14,7 @@ const Terrain=(()=>{
     const r=World.rooms[s.id];
     s.changes??=new Set();
     s.live={nut:r.nut?.[has(s,'weight')?2:1],falls:{},opening:active(s)?1:0,
-      surfaces:r.surfaces.map(q=>({...q})),bursts:[]};
+      surfaces:r.surfaces.map(q=>({...q,prevX:q.x,prevY:q.y})),bursts:[]};
     update(s,0);
   }
   function update(s,dt){
@@ -22,9 +22,9 @@ const Terrain=(()=>{
     if(active(s))live.opening=Math.min(1,live.opening+dt*1.55);
     for(let i=0;i<live.surfaces.length;i++){
       const q=live.surfaces[i];
-      q.prevX=q.x;q.prevY=q.y;
       switch(q.kind){
         case 'raft': {
+          q.prevX=q.x;q.prevY=q.y;
           const ratio=.5-.5*Math.cos(s.pressTime*Math.PI*2/q.period);
           q.x=r.surfaces[i].x+q.dx*ratio;q.y=r.surfaces[i].y+q.dy*ratio;
           break;
@@ -50,9 +50,14 @@ const Terrain=(()=>{
       return Math.abs(a.x-p.x)<228&&a.y<=p.y+20&&a.y>p.y-305;
     });
   }
+  function inVent(r,a){
+    const v=r.vent;
+    return v&&Math.abs(a.x-v.x)<108&&a.y<=v.y+1&&a.y>v.top;
+  }
   function label(r){
     let result=[];
     const any=kind=>r.surfaces.some(q=>q.kind===kind);
+    if(r.vent)result.push('상승 기류');
     if(r.buds.length)result.push('꽃다리');
     if(r.nut)result.push('씨앗 저울');
     if(any('shell'))result.push('깨지는 지층');
@@ -67,5 +72,5 @@ const Terrain=(()=>{
     result.push(r.floors.length+'층 구조');
     return result.join(' · ');
   }
-  return {load,update,has,key,active,closed,passage,label};
+  return {load,update,has,key,active,closed,passage,inVent,label};
 })();

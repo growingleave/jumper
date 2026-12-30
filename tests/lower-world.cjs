@@ -41,23 +41,33 @@ assert(!accessible(order).has('R1'));
 assert.equal(accessible([...order,'latch']).size,all.length);
 assert.equal(all.filter(r=>r.boss).length,6);
 
-// Each chamber is several storeys of broad floor inside stepped walls.
+// Check the excavated space, not only the map outline.
+const shaped=all.filter(r=>r.bands.some(([x,,right])=>x>0||right<r.w));
+assert(shaped.length>=30);
+assert.deepEqual(all.filter(r=>r.floors.length===1).map(r=>r.id).sort(),['L3','R4','U4']);
+assert.equal(all.filter(r=>r.vent).length,4);
 const solid=q=>['rock','slab','sand'].includes(q.kind);
 for(const r of all){
-  assert(r.floors.length>=3,r.id+' storeys');
-  for(const y of r.floors){
+  const spec=world.specs[r.id],C=world.cell;
+  for(const [k,y] of r.floors.entries()){
+    const [l,t,h,b]=r.bands[k];
+    assert(t<y&&y<b);
     const width=r.surfaces.filter(q=>solid(q)&&Math.abs(q.y-y)<=120).reduce((n,q)=>n+q.width,0);
-    assert(width>=r.w*.34,r.id+' has no broad floor at '+y);
+    assert(width>=(h-l)*.34,r.id+' has no broad floor at '+y);
+    if(!spec.bands)continue;
+    const row=(y/C-3)*r.cols;
+    assert(r.cells.slice(row,row+l/C).every(Boolean)&&r.cells.slice(row+h/C,row+r.cols).every(Boolean),r.id+' wall breached');
+    if(!k)continue;
+    // A solid partition with a single opening forces a turn inside this room.
+    const mid=spec.throats[k-1],half=spec.wind===k?11:8;
+    const cut=(y/C+1)*r.cols;
+    for(let i=0;i<r.cols;i++)assert.equal(r.cells[cut+i],Number(i<mid-half||i>=mid+half),r.id+' partition '+k);
+    if(k>1)assert(Math.abs(mid-spec.throats[k-2])>=18,r.id+' straight shaft');
   }
-  for(const right of [false,true]){
-    const profile=new Set();
-    for(let j=4;j<r.rows-5;j++){
-      let i=0;while(i<r.cols&&r.cells[j*r.cols+(right?r.cols-1-i:i)])i++;
-      profile.add(i);
-    }
-    assert(profile.size>=4,r.id+' has a flat wall');
+  for(const p of r.paths){
+    const [l,,right]=r.bands[p.k];
+    assert(l<=p.x&&p.x<=right,r.id+' disconnected entrance');
   }
-  assert(!('vents' in r));
 }
 assert(readFileSync(resolve(__dirname,'../docs/metroidvania/lower-rooms.svg'),'utf8')===atlas.layout(),'run tools/export-lower.cjs');
 // Saved entries must survive map edits without pointing at a missing surface.

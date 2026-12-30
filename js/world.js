@@ -25,65 +25,126 @@ const World = (() => {
   // wells: special climbs per floor. at: storey used by the door to a room.
   function room(id,name,grid,n,seed,spec={}){specs[id]={id,name,grid,n,seed,...spec}}
 
+  // Plans use 40 px columns. Each band is a [left, right) gallery, bottom
+  // first. Each throat is the only cut through the next partition. Ports
+  // position vertical exits. Ribs are [floor, column, height] with negative
+  // heights indicating clearance under an overhang.
+  function plan(id,name,grid,shape,bands,throats,options){
+    const cols=Math.max(...bands.map(b=>b[1]));
+    room(id,name,grid,bands.length,1,{shape,bands,throats,cols,...options});
+  }
+
   // A. Broad burrow floors around a flower causeway.
-  room('A1','첫 숨의 굴',[0,18,4,2],3,10,{start:[1,.16],bloom:[1],buds:[[1,-3]],at:{A2:1}});
-  room('A2','이끼 계단',[4,17,4,3],4,7,{raft:2});
+  plan('A1','첫 숨의 굴',[0,18,4,2],'ㄴ',[[0,70],[0,144],[72,144],[72,144]],[36,96,126],
+    {start:[1,0.025],bloom:[1],buds:[[1,0.11]],at:{A2:3},high:[1],dew:[0,0.36],
+     ribs:[[1,62,3],[1,80,-5]]});
+  plan('A2','이끼 계단',[4,17,4,3],'ㄹ',[[0,116],[56,116],[16,116],[16,78],[16,140]],[99,78,53,33],
+    {raft:2,at:{A1:0,A3:4},
+     ribs:[[0,31,3],[0,55,-4],[0,73,4],[4,62,4],[4,84,-4],[4,111,3]]});
   room('A3','허물 마당',[8,17,4,3],3,5,{boss:'굼벵이',tall:16,void:.42,fall:1});
 
   // B. Storehouse galleries: long shelves stacked over the return route.
-  room('B1','빈 종자문',[12,17,4,3],4,1);
-  room('B2','갈라진 씨앗',[8,15,5,2],4,1);
+  plan('B1','빈 종자문',[12,17,4,3],'ㅗ',[[0,138],[31,115],[31,84],[0,84]],[97,68,47],
+    {at:{A3:3,R4:0},ports:{B2:21},dew:[0,0.17],
+     ribs:[[0,31,4],[0,59,-4]]});
+  plan('B2','갈라진 씨앗',[8,15,5,2],'십자',[[65,146],[65,119],[0,162],[23,119],[23,75]],[81,103,64,39],
+    {at:{B5:2,S1:2},ports:{B1:122,B3:61},high:[2],
+     ribs:[[2,31,5],[2,132,4]]});
   room('B3','마른 껍질',[8,13,4,2],3,5,{cols:104,seal:1,at:{S2:1},x:{B2:.2}});
   room('B4','포자 걸림턱',[12,13,4,2],3,3,{wells:{2:'cap'},at:{F1:2,B3:1}});
-  room('B5','알곡 사이',[13,15,3,2],3,1,{raft:1});
+  plan('B5','알곡 사이',[13,15,3,2],'ㄴ',[[0,90],[18,90]],[36],
+    {raft:1,ports:{B4:68},at:{B2:0},short:true});
 
   // S. Terraces step down into the pit. A crust closes the way to the drain.
-  room('S1','모래 배수로',[1,15,7,2],3,3,{sand:1,fall:1});
-  room('S2','기운 모래탑',[4,11,4,4],5,3,{wells:{1:'shell'},at:{B3:2}});
+  plan('S1','모래 배수로',[1,15,7,2],'ㄱ',[[116,166],[116,166],[0,166]],[151,131],
+    {sand:1,fall:1,at:{B2:0},ports:{S2:40},
+     ribs:[[2,76,-4],[2,99,4]]});
+  plan('S2','기운 모래탑',[4,11,4,4],'계단',[[0,77],[0,77],[0,126],[62,126],[44,126],[35,105]],[55,30,82,109,79],
+    {wells:{1:'shell'},at:{B3:2},ports:{S1:22,S3:53}});
   room('S3','깔때기 바닥',[4,9,4,2],3,5,{boss:'개미귀신',tall:16,void:.46,sand:1,fall:1});
-  room('S4','묻힌 날개',[0,9,4,2],3,2,{gift:['sting',0,.68]});
-  room('S5','사금 웅덩이',[0,11,4,2],3,9,{wells:{2:'shell'},caps:1});
+  plan('S4','묻힌 날개',[0,9,4,2],'ㄱ',[[0,72],[0,104]],[49],
+    {gift:['sting',0,0.22],ports:{S5:17},at:{S3:1}});
+  plan('S5','사금 웅덩이',[0,11,4,2],'ㄷ',[[0,114],[0,61],[0,61],[0,114]],[18,44,18],
+    {wells:{3:'shell'},caps:2,ports:{S4:85},dew:[0,0.9]});
 
   // F. Bounce up a cap or take the longer stone steps.
-  room('F1','뒤집힌 갓',[16,13,3,4],5,7,{caps:3});
-  room('F2','포자의 다리',[19,13,3,2],3,2,{caps:2,void:.4,fall:1});
-  room('F3','실뿌리 온실',[19,15,6,2],3,15,{caps:2,bloom:[2],buds:[[2,-3],[1,.3]]});
+  plan('F1','뒤집힌 갓',[16,13,3,4],'가지',[[0,121],[56,131],[31,121],[0,87],[0,131]],[77,105,61,26],
+    {caps:4,at:{B4:3,F2:4,F3:1}});
+  plan('F2','포자의 다리',[19,13,3,2],'ㄹ',[[0,120],[12,120],[12,148]],[99,34],
+    {caps:2,at:{F1:0,F4:2},
+     ribs:[[0,47,4],[2,70,-4],[2,95,5]]});
+  plan('F3','실뿌리 온실',[19,15,6,2],'ㄷ',[[0,163],[102,163],[102,163],[20,163]],[146,120,146],
+    {caps:2,bloom:[3],buds:[[3,0.66],[1,0.72]],at:{F1:0},ports:{F4:44},
+     ribs:[[0,37,-4],[0,62,4],[0,88,-5],[0,113,3],[3,73,4]]});
   room('F4','기생 정원',[22,13,3,2],3,3,{boss:'동충하초 딱정벌레',tall:16,void:.4,caps:1});
-  room('F5','바람 든 균사',[25,13,3,2],3,4,{gift:['dash',2,.16],caps:1});
+  plan('F5','바람 든 균사',[25,13,3,2],'계단',[[0,72],[0,122],[62,122],[62,122]],[41,105,79],
+    {gift:['dash',1,0.55],caps:1,at:{F4:0},ports:{L1:106}});
 
   // L and U. Two halves of the same cavity, split by hanging root masses.
-  room('L1','뿌리 현수교',[20,11,8,2],3,2,{raft:1,fall:2,void:.3});
-  room('L2','속 빈 기둥',[24,9,4,2],4,1,{raft:2});
-  room('L3','멈춘 수액',[20,9,4,2],3,6,{gift:['focus',1,.42],presses:[[1,.58,.7]],bark:'L2'});
-  room('L4','조여 오는 뿌리',[16,9,4,4],5,4,{presses:[[0,.34,0],[0,.5,.67],[0,.64,1.4]]});
-  room('U1','엉킨 수관',[16,4,4,3],4,2,{raft:2});
-  room('U2','고치의 요람',[16,7,5,2],3,7,{gift:['silk',1,.45],silk:1,x:{U1:.24}});
+  plan('L1','뿌리 현수교',[20,11,8,2],'ㄹ',[[67,185],[36,185],[36,94],[0,165],[109,165]],[103,54,78,126],
+    {raft:1,fall:2,ports:{F5:159,L2:151},wind:2,
+     ribs:[[1,140,4],[3,102,3]]});
+  plan('L2','속 빈 기둥',[24,9,4,2],'ㅗ',[[0,85],[28,85],[28,150],[0,150],[74,150]],[68,44,119,96],
+    {raft:2,at:{L3:3,R1:2},ports:{L1:28}});
+  plan('L3','멈춘 수액',[20,9,4,2],'외길',[[0,76]],[],
+    {gift:['focus',0,0.48],presses:[[0,0.7,0.7]],bark:'L2',short:true});
+  plan('L4','조여 오는 뿌리',[16,9,4,4],'ㄹ',[[0,142],[85,142],[85,142],[19,142],[19,81],[19,148]],[126,100,126,61,37],
+    {presses:[[0,0.34,0],[0,0.5,0.67],[0,0.64,1.4]],at:{D1:0,L3:5},high:[0],
+     ribs:[[3,88,4],[5,68,-4],[5,98,4]]});
+  plan('U1','엉킨 수관',[16,4,4,3],'ㄷ',[[15,140],[80,140],[80,140],[0,140]],[122,98,123],
+    {raft:2,at:{D5:3},ports:{U2:38},
+     ribs:[[0,72,3],[3,37,4],[3,65,-4],[3,92,5]]});
+  plan('U2','고치의 요람',[16,7,5,2],'고치방',[[0,160],[0,160],[0,160]],[45,114],
+    {gift:['silk',0,0.63],ports:{U1:20,U3:140},wells:{2:'silk'}});
   room('U3','무너진 둥근터',[20,4,4,3],4,1,{boss:'두더지',tall:16,void:.44,silk:2,bark:'U4'});
-  room('U4','흙먼지 처마',[24,4,4,3],4,6,{silk:2,fall:1});
+  plan('U4','흙먼지 처마',[24,4,4,3],'외길',[[0,47]],[],
+    {short:true,dew:[0,0.96]});
 
   // R. Two climbing shafts and a long hall connect the hub to the roots.
-  room('R1','뿌리 빗장',[28,9,4,4],5,2,{fall:1});
-  room('R2','나선 갱도',[28,13,4,4],6,1,{raft:2,shaft:1});
-  room('R3','떨어진 잎맥',[21,17,10,2],3,3,{fall:2,void:.24});
-  room('R4','뒷문',[16,17,5,2],3,4);
+  plan('R1','뿌리 빗장',[28,9,4,4],'ㄱ',[[56,137],[56,137],[0,137],[0,61]],[81,112,33],
+    {fall:1,at:{L2:3},ports:{R2:113}});
+  plan('R2','나선 갱도',[28,13,4,4],'S',[[0,78],[0,78],[0,124],[64,124],[64,124],[24,124],[24,83]],[57,30,81,108,82,42],
+    {raft:2,ports:{R3:22,R1:65},wind:4});
+  plan('R3','떨어진 잎맥',[21,17,10,2],'ㄴ',[[0,190],[130,190],[130,190]],[146,173],
+    {fall:2,at:{R4:0},ports:{R2:150},high:[0],
+     ribs:[[0,34,5],[0,63,-4],[0,88,4],[0,112,3]]});
+  plan('R4','뒷문',[16,17,5,2],'외길',[[0,52]],[],
+    {short:true});
 
   // D. The firefly shelf has no steps. Only silk reaches it.
-  room('D1','맥박 틈새',[8,11,8,2],3,3,{presses:[[1,.22,0],[1,.38,.53],[1,.54,1.2],[1,.72,1.83]],bark:'L4',at:{L4:1}});
-  room('D2','빗물 굴뚝',[8,7,4,4],6,1,{shaft:1});
-  room('D3','빛 끊긴 갈림길',[7,4,5,3],4,2);
-  room('D4','매달린 샘',[2,4,5,4],4,1,{wells:{3:'silk'},gift:['light',3,.3],at:{D3:2}});
-  room('D5','젖은 석주',[12,4,4,3],4,2,{raft:2});
-  room('D6','고인 물방울',[12,7,4,2],3,6,{silk:1});
+  plan('D1','맥박 틈새',[8,11,8,2],'ㄱ',[[104,181],[104,181],[0,181]],[154,127],
+    {presses:[[2,0.24,0],[2,0.37,0.53],[2,0.51,1.2],[2,0.65,1.83]],bark:'L4',at:{L4:0},ports:{D2:31},high:[2]});
+  plan('D2','빗물 굴뚝',[8,7,4,4],'계단',[[0,70],[0,70],[0,117],[59,117],[59,117],[7,117],[7,64]],[21,46,78,102,75,24],
+    {ports:{D1:47,D3:48},at:{D6:4},wind:3});
+  plan('D3','빛 끊긴 갈림길',[7,4,5,3],'십자',[[33,102],[33,102],[0,157],[77,157],[77,141]],[83,55,128,99],
+    {at:{D4:2,D5:3},ports:{D2:57,W1:119},high:[2]});
+  plan('D4','매달린 샘',[2,4,5,4],'ㄱ',[[0,64],[0,64],[0,141],[0,85]],[18,42,68],
+    {wells:{3:'silk'},gift:['light',3,0.18],at:{D3:2}});
+  plan('D5','젖은 석주',[12,4,4,3],'ㄹ',[[0,109],[0,109],[20,110],[20,147]],[32,87,52],
+    {raft:2,at:{D3:0,U1:3},ports:{D6:80},
+     ribs:[[1,60,4],[3,86,-4],[3,112,3]]});
+  plan('D6','고인 물방울',[12,7,4,2],'ㄴ',[[0,88],[12,88]],[32],
+    {silk:1,at:{D2:0},ports:{D5:61},short:true});
 
   // W and E. Glowing seams on one side, wide gaps and silk rings on the other.
-  room('W1','검은 종유석',[9,2,4,2],3,4,{silk:1});
-  room('W2','거꾸로 선 숲',[6,1,3,3],5,5,{silk:2,shaft:1});
+  plan('W1','검은 종유석',[9,2,4,2],'ㄱ',[[48,130],[48,130],[0,130]],[71,100],
+    {silk:1,ports:{D3:107},at:{W2:2},
+     ribs:[[2,41,-4],[2,65,3]]});
+  plan('W2','거꾸로 선 숲',[6,1,3,3],'ㄹ',[[8,122],[8,122],[8,100],[36,100],[0,100]],[32,79,58,81],
+    {silk:2,at:{W1:0,W3:4}});
   room('W3','흰 그물집',[2,2,4,2],3,6,{boss:'동굴거미',tall:16,void:.42,silk:1});
-  room('W4','별빛 우물',[2,0,4,2],4,2,{silk:2,exit:['중층 서쪽',3,.72]});
-  room('E1','바람이 새는 틈',[18,2,4,2],3,1,{silk:1,void:.4,fall:1});
-  room('E2','부러진 잔가지',[22,1,4,3],4,9,{silk:2,fall:2});
+  plan('W4','별빛 우물',[2,0,4,2],'계단',[[0,63],[0,104],[51,104],[51,141],[85,141]],[43,89,67,114],
+    {silk:2,exit:['중층 서쪽',4,0.77],ports:{W3:19}});
+  plan('E1','바람이 새는 틈',[18,2,4,2],'ㄴ',[[0,144],[83,144],[83,144]],[105,124],
+    {silk:1,ports:{U3:30},at:{E2:2},wind:1,
+     ribs:[[0,63,4]]});
+  plan('E2','부러진 잔가지',[22,1,4,3],'ㄹ',[[0,125],[69,125],[22,125],[22,86],[22,150]],[84,110,39,68],
+    {silk:2,fall:2,at:{E1:0,E3:4},
+     ribs:[[0,33,4],[2,72,4],[4,106,-4]]});
   room('E3','발자국 분지',[26,2,4,2],3,3,{boss:'뒤쥐',tall:16,void:.42,silk:1});
-  room('E4','첫 볕의 문',[26,0,4,2],4,4,{silk:2,exit:['중층 동쪽',3,.72]});
+  plan('E4','첫 볕의 문',[26,0,4,2],'ㄷ',[[0,130],[0,56],[0,56],[0,130]],[17,40,17],
+    {silk:2,exit:['중층 동쪽',3,0.85],ports:{E3:102},
+     ribs:[[0,54,4],[0,79,-4],[3,46,-4],[3,73,5]]});
 
   for(const [a,b,need] of [
     ['A1','A2'],['A2','A3'],['A3','B1'],['B1','B2'],['B2','B3'],['B2','B5'],['B5','B4'],
@@ -121,15 +182,19 @@ const World = (() => {
     const W=spec.cols??(spec.shaft?74:Math.max(78,Math.min(156,24+spec.grid[2]*14))),TH=3;
     // y[k] is the row of storey k's floor.
     const y=[];
-    y[n-1]=int(13,15);
-    for(let k=n-2;k>=0;k--)y[k]=y[k+1]+(k===0&&spec.tall||int(11,13));
+    y[n-1]=spec.short?15:int(13,15);
+    for(let k=n-2;k>=0;k--)y[k]=y[k+1]+(spec.bands?(spec.high?.includes(k)?15:13):(k===0&&spec.tall||int(11,13)));
     const H=y[0]+5,cells=new Uint8Array(W*H).fill(1);
     const set=(a,b,t,u,v)=>{
       for(let j=Math.max(0,t);j<Math.min(H,u);j++)for(let i=Math.max(0,a);i<Math.min(W,b);i++)cells[j*W+i]=v;
     };
     const cut=(a,b,t,u)=>set(a,b,t,u,0),fill=(a,b,t,u)=>set(a,b,t,u,1);
     const filled=(i,j)=>i<0||j<0||i>=W||j>=H||cells[j*W+i]===1;
-    const roof=k=>k===n-1?3:y[k+1]+TH;
+    const roof=k=>{
+      if(!spec.bands)return k===n-1?3:y[k+1]+TH;
+      const clearance=spec.high?.includes(k)?12:spec.short?7:9;
+      return y[k]-clearance;
+    };
     const keep=y.map(()=>[]),extra=[],gaps=y.map(()=>[]),anchors=[],presses=[];
     const col=f=>Math.round(10+f*(W-20));
     const clash=(list,a,b)=>list.some(([u,v])=>a<v&&b>u);
@@ -143,7 +208,7 @@ const World = (() => {
         wall[p.side][p.k]=long;
         keep[p.k].push(p.side==='left'?[0,long+4]:[W-long-4,W]);
       }else{
-        p.c=Math.max(24,Math.min(W-24,col(spec.x?.[p.to]??p.at)));
+        p.c=spec.ports?.[p.to]??Math.max(24,Math.min(W-24,col(spec.x?.[p.to]??p.at)));
         keep[p.k].push([p.c-(p.side==='up'?11:12),p.c+(p.side==='up'?11:12)]);
       }
     }
@@ -151,6 +216,8 @@ const World = (() => {
     function reserve(k,f,size=4){
       const i=col(f);keep[k].push([i-size,i+size]);return [i,y[k]];
     }
+    if(spec.dew)spots.dew=reserve(...spec.dew);
+    for(const [k,f] of spec.buds||[])if(f>=0)reserve(k,f);
     if(spec.start)spots.start=reserve(...spec.start);
     if(spec.gift)spots.gift=reserve(spec.gift[1],spec.gift[2]);
     if(spec.exit)spots.exit=reserve(spec.exit[1],spec.exit[2],6);
@@ -159,6 +226,10 @@ const World = (() => {
 
     // Wells. Consecutive floors open at different places, so a climb crosses the room.
     for(let k=1;k<n;k++){
+      if(spec.bands){
+        const mid=spec.throats[k-1],half=spec.wind===k?11:8;
+        gaps[k].push([mid-half,mid+half]);continue;
+      }
       const special=spec.wells?.[k];
       const count=special||spec.bloom?.includes(k)?1:spec.shaft?1:W>=100?int(2,3):W>=70?2:int(1,2);
       const open=spec.void&&!special?Math.round(W*spec.void/(W>120?2:1)):0;
@@ -179,12 +250,13 @@ const World = (() => {
 
     // Excavate each storey in blocks. Roof and floor change level independently.
     for(let k=0;k<n;k++){
+      const [left,right]=spec.bands?.[k]||[0,W];
       const steps=[];
-      for(let i=2;i<W-2;){
-        const w=int(5,12),b=Math.min(W-2,i+w);
+      for(let i=left+2;i<right-2;){
+        const w=int(5,12),b=Math.min(right-2,i+w);
         const level=clash(keep[k],i,b)||clash(gaps[k],i-1,b+1)||k<n-1&&clash(gaps[k+1],i-1,b+1);
-        const lift=level||steps.at(-1)?0:rnd()<.42?-pick([1,2,2,3]):0;
-        const sag=clash(keep[k],i,b)?0:pick([-1,0,0,1,1,2,k===n-1?3:2]);
+        const lift=spec.bands?(level||steps.at(-1)||rnd()<.59?0:-1):level||steps.at(-1)?0:rnd()<.42?-pick([1,2,2,3]):0;
+        const sag=spec.bands?(level?0:int(-1,1)):clash(keep[k],i,b)?0:pick([-1,0,0,1,1,2,k===n-1?3:2]);
         cut(i,b,roof(k)+sag,y[k]+lift);
         steps.push(lift);i=b;
       }
@@ -192,8 +264,8 @@ const World = (() => {
       for(const side of ['left','right']){
         const door=wall[side][k];
         for(let j=roof(k)-1;j<y[k];){
-          const u=Math.min(y[k],j+int(2,5)),thick=door?door-int(0,3):int(2,8);
-          if(side==='left')fill(0,thick,j,u);else fill(W-thick,W,j,u);
+          const u=Math.min(y[k],j+int(2,5)),thick=door?door-int(0,3):int(2,spec.bands?6:8);
+          if(side==='left')fill(left,left+thick,j,u);else fill(right-thick,right,j,u);
           j=u;
         }
         if(door){
@@ -208,14 +280,26 @@ const World = (() => {
         }
       }
     }
-    for(let k=1;k<n;k++)for(const [a,b] of gaps[k])cut(a,b,y[k]-1,y[k]+TH+2);
+    for(let k=1;k<n;k++)for(const [a,b] of gaps[k])cut(a,b,y[k]-1,spec.bands?roof(k-1)+2:y[k]+TH+2);
 
     // Columns split a long storey. Wells on either side keep both halves open.
     for(let k=0;k<n-1;k++){
-      if(W<80||rnd()<.45||spec.tall&&k===0)continue;
+      if(spec.bands||W<80||rnd()<.45||spec.tall&&k===0)continue;
       const w=int(4,8),i=int(20,W-28);
       if(clash(keep[k],i-3,i+w+3)||clash(gaps[k],i-3,i+w+3)||clash(gaps[k+1],i-3,i+w+3))continue;
       fill(i,i+w,roof(k)-1,y[k]);fill(i-2,i+w+1,roof(k),roof(k)+2);fill(i-1,i+w+2,y[k]-2,y[k]);
+    }
+
+    // A rib rises out of the floor. A pendant leaves a low passage under it.
+    // Keep these separate from wells so a failed jump lands on the same route.
+    for(const [k,x,height] of spec.ribs||[]){
+      if(height>0){
+        fill(x-3,x+4,y[k]-height,y[k]);
+        fill(x-5,x+6,y[k]-2,y[k]);
+      }else{
+        fill(x-4,x+4,roof(k)-1,y[k]+height-1);
+        fill(x-2,x+3,y[k]+height-1,y[k]+height);
+      }
     }
 
     // Build steps inside a well. d points away from the floor edge being climbed.
@@ -248,6 +332,39 @@ const World = (() => {
       const cap=x=>add(x,y[k-1]-2,5,'cap',{stem:2*C});
       if(kind==='silk'){ring();anchors.push([((d>0?b:a)-d*2)*C,(y[k]-4)*C]);return}
       if(kind==='cap'){cap(Math.round((a+b)/2)-2);return}
+      if(spec.bands){
+        // Staggered take-offs inside the rock cut. The centre sometimes
+        // carries a short optional thermal, always beside a jump route.
+        const mid=(a+b)/2;
+        const step=Math.round(R/3);
+        const upper=y[k]+step,lower=y[k-1]-step;
+        if(spec.wind===k){
+          add(a+1,upper,5,tread);
+          add(b-6,upper,5,tread);
+          add(mid-2,lower,4,tread);
+          add(mid-3,y[k],6,tread);
+        }else if(k%2===0&&zone!=='F'){
+          // Two low take-offs converge on a single high branch.
+          add(a+1,lower,4,tread);
+          add(b-5,lower,4,tread);
+          add(mid-3,upper,6,tread);
+        }else{
+          // A stone lip on one side and a drop-through ledge opposite.
+          const ledge=d>0?a:b-4;
+          fill(ledge,ledge+4,upper,upper+2);
+          add(d>0?b-5:a,upper,5,tread);
+          add(mid-2,lower,4,tread);
+        }
+        if(kind==='shell')add(a,y[k],b-a,'shell');
+        if(spec.bloom?.includes(k))add(a,y[k],b-a,'bloom');
+        else if(spec.wind!==k){
+          if(budget.raft>0){budget.raft--;add(mid-2,y[k-1]-2,4,'raft',{dx:0,dy:-(R-2)*C,period:5})}
+          else if(budget.caps>0){budget.caps--;cap(mid-2)}
+          else if(budget.fall>0){budget.fall--;add(mid-2,y[k],4,'fall')}
+          else if(budget.silk>0){budget.silk--;ring()}
+        }
+        return;
+      }
       climb(k,edge,d,(zone==='W'?rnd()<.6:rnd()<.3)?'tread':'stone');
       if(kind==='shell')add(a,y[k],b-a,'shell');
       if(spec.bloom?.includes(k))add(a,y[k],b-a,'bloom');
@@ -327,6 +444,15 @@ const World = (() => {
     surfaces.push(...extra);
     const r={id:spec.id,zone,name:spec.name,grid:spec.grid,w:W*C,h:H*C,surfaces,paths,anchors,presses,
       buds:[],cells,cols:W,rows:H,floors:y.map(v=>v*C)};
+    r.shape=spec.shape||(spec.boss?'공동':'복층');
+    r.bands=y.map((row,k)=>{
+      const [a,b]=spec.bands?.[k]||[0,W];
+      return [a*C,(k===n-1?0:Math.floor((roof(k)+y[k+1])/2))*C,b*C,(k===0?H:Math.floor((roof(k-1)+row)/2))*C];
+    });
+    if(spec.wind){
+      const k=spec.wind;
+      r.vent={x:spec.throats[k-1]*C,y:y[k-1]*C,top:(y[k]-2)*C};
+    }
     const mark=([i,row])=>{
       const x=i*C,index=surfaces.findIndex(s=>s.y===row*C&&x>=s.x&&x<=s.x+s.width&&s.kind!=='bark');
       return index<0?null:[index,x-surfaces[index].x];
@@ -349,8 +475,9 @@ const World = (() => {
       const m=mark([37,y[1]]);if(!m)return null;
       r.nut=[m[0],37*C,24*C];r.seal=[17*C,y[1]*C,roof(1)*C];
     }
+    if(spots.dew)r.dew=mark(spots.dew);
     // Dew waits on a step away from the doors.
-    if(!spec.gift&&!spec.boss&&!spec.exit){
+    if(!r.dew&&!spec.gift&&!spec.boss&&!spec.exit&&!spec.short){
       const quiet=surfaces.map((s,i)=>[s,i]).filter(([s])=>['slab','rock','log','ledge','glow'].includes(s.kind)&&
         s.y>5*C&&s.width>=3*C&&s.x>3*C&&s.x+s.width<(W-3)*C&&
         !paths.some(p=>Math.hypot(p.spawn.x-s.x-s.width/2,p.spawn.y-s.y)<760)&&
