@@ -444,5 +444,10 @@ const World = (() => {
     }
   }
   for(const r of Object.values(rooms))carve(r);
-  return {rooms,zones,edges,skills,point};
+  // A saved entry is usable only while its surface is still in the same place.
+  function validSpawn(r,loc){
+    const q=r.surfaces[loc?.index];
+    return !!q&&loc.y===q.y&&loc.x>=q.x&&loc.x<=q.x+q.width;
+  }
+  return {rooms,zones,edges,skills,point,validSpawn};
 })();

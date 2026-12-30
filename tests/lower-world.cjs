@@ -157,4 +157,15 @@ assert(routes(rooms.U2,3)[0].has(1),'Cannot reach the silk pickup before learnin
 assert(routes(rooms.F5,1)[0].has(1),'Cannot reach dash before learning dash');
 assert.deepEqual(failures,[]);
 assert.equal(readFileSync(resolve(__dirname,'../docs/metroidvania/lower-rooms.svg'),'utf8'),atlas.layout());
+// Saved entries must survive map edits without pointing at a missing surface.
+for(const r of Object.values(world.rooms)){
+  const entries=r.paths.map(p=>p.spawn);
+  if(r.start)entries.push(world.point(r,r.start));
+  for(const loc of entries){
+    assert(world.validSpawn(r,loc),r.id+' rejects its own entry');
+    assert(!world.validSpawn(r,{...loc,index:r.surfaces.length}));
+    assert(!world.validSpawn(r,{...loc,y:loc.y+1}));
+  }
+  assert(!world.validSpawn(r,undefined));
+}
 console.log(all.length,'rooms,',edges.length,'edges,',all.reduce((n,r)=>n+r.surfaces.length,0),'surfaces passed');

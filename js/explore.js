@@ -1,5 +1,5 @@
 const Expedition=(()=>{
-  const {rooms,point,skills,zones}=World;
+  const {rooms,point,skills,zones,validSpawn}=World;
   const $=id=>document.getElementById(id);
   const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
@@ -26,7 +26,7 @@ const Expedition=(()=>{
     if(!rooms[data?.id]||!data.start)enter('A1',point(rooms.A1,rooms.A1.start));
     else {
       const r=rooms[data.id];
-      const entry=data.version===2?data.start:r.start?point(r,r.start):r.paths[0].spawn;
+      const entry=data.version===2&&validSpawn(r,data.start)?data.start:r.start?point(r,r.start):r.paths[0].spawn;
       enter(data.id,entry);
     }
   }
@@ -235,6 +235,8 @@ const Expedition=(()=>{
     const r=rooms[e.target.closest('[data-id]')?.dataset.id];
     if(r)$('inspect').textContent=zones[r.zone][0]+'  /  '+r.name+'  ·  '+(Terrain.label(r).split(' · ')[0]||'답사하기');
   });
+  // Mouse clicks leave focus on the game, so Space still jumps afterwards.
+  document.querySelector('nav').onmousedown=e=>e.preventDefault();
   window.addEventListener('keydown',e=>{
     if(e.code==='KeyM'){
       if(!e.repeat)$('atlas').open?$('atlas').close():showMap();
@@ -246,6 +248,11 @@ const Expedition=(()=>{
     }
     if(e.code==='Escape'){if(saved)stopInspect();else $('help').click();return}
     if(!keys[e.code]||e.metaKey||e.ctrlKey||e.altKey)return;
+    const button=e.target.closest?.('nav button');
+    if(button){
+      if(e.code==='Enter'||e.code==='Space')return;
+      button.blur();
+    }
     e.preventDefault();if(!e.repeat)down(keys[e.code]);
   });
   window.addEventListener('keyup',e=>{if(keys[e.code])up(keys[e.code])});
