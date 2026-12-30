@@ -15,7 +15,7 @@ const Atlas = (() => {
     if(print){
       out+=box(-20,-5,2600,height,'#091322');
       out+=text(20,61,'뿌리 아래   /   하층 상세도',45,'#fff1ca');
-      out+=text(2533,58,'44개 방    ·    ◆  능력 계승      ♢  이슬      ◎  보스 터      ●  문      ▣  통과 조건',27,'#d2dfed','end');
+      out+=text(2533,58,'44개 방    ·    ◆  능력 계승      ♢  이슬      ◎  보스 터      ●  출구      ▣  통과 조건',27,'#d2dfed','end');
       out+=text(24,118,'같은 면에 흰 틈이 있는 방끼리 오갈 수 있다.   05 하부에서 06을 돌아 05 상부로 올라간다.',25,'#acc1cf');
       out+=text(2533,118,'가로선은 발판   /   붉은 갓은 반동   /   금색 고리는 실 발사 지점',25,'#acc1cf','end');
     }
@@ -32,13 +32,21 @@ const Atlas = (() => {
       if(here)out+=circle(w-19,23,8,'#ffeb8b','#fff');
       for(let s of r.surfaces){
         const l=tx(s.x),u=ty(s.y),len=tx(s.x+s.width)-l;
-        if(s.kind==='rock')out+=box(l,u,len,h-6-u,color,'opacity=".28"');
+        if(s.kind==='slab'||s.kind==='bark')out+=box(l,u,len,ty(s.y+s.depth)-u,color,'opacity=".55"');
+        if(s.kind==='rock'||s.kind==='sand')out+=box(l,u,len,h-6-u,color,'opacity=".28"');
         out+=box(l,u-2,len,5,s.kind==='cap'?'#ff817e':color,'rx="2"');
         if(s.kind==='cap')out+=path('M'+(l+len/2-6)+' '+(u-6)+'l6 -6 6 6','none','#ffadaa',3);
       }
       for(let a of r.anchors)out+=circle(tx(a[0]),ty(a[1]),6,'#252743','#ffe496');
       for(let a of r.presses)out+=path('M'+tx(a[0])+' '+(ty(a[1])-9)+'l-8 -16h16Z','#ff896e');
-      for(let d of r.doors)out+=circle(tx(d.x),ty(d.y)-8,5,'#fff4ce');
+      for(let d of r.paths)out+=circle(tx(d.x),ty(d.y)-4,5,'#fff4ce');
+      for(let [x,y,top] of r.vents)out+=path('M'+tx(x)+' '+ty(y)+'V'+ty(top),'none','#aef4ea',2);
+      for(let mark of r.buds){
+        let loc=point(r,mark);
+        out+=circle(tx(loc.x),ty(loc.y)-9,6,'#ffb37c');
+      }
+      if(r.nut)out+=circle(tx(r.nut[1]),ty(r.surfaces[r.nut[0]].y)-8,6,'#ffe093');
+      if(here&&state.player)out+=circle(tx(state.player.x),ty(state.player.y)-4,8,'#ff634f','#fff7e8');
       if(r.dew&&!state?.dew.has(r.id)){
         let q=point(r,r.dew);out+=path('M'+tx(q.x)+' '+(ty(q.y)-4)+'l-7 -11 7 -11 7 11Z','#82edee');
       }

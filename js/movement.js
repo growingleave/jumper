@@ -3,11 +3,16 @@ function pressHeight(time,phase) {
     return v<1.78?272 : v<1.94?272*(1.94-v)/.16 : v<2.27?0 : 272*(v-2.27)/.53;
   }
 
-function createMovement(s, {notify=()=>{},recenter=()=>{}}={}) {
+function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCross=()=>{}}={}) {
   const held=new Set();
   const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
   const pressed=k=>held.has(k);
   const horizontal=()=>Number(pressed('right'))-Number(pressed('left'));
+  function change(kind,i,x,y){
+    const id=Terrain.key(World.rooms[s.id],kind,i);
+    if(s.changes.has(id))return;
+    s.changes.add(id);s.live.bursts.push({t:s.t,x,y});onChange();
+  }
   function place(loc){
     const room=World.rooms[s.id];
     s.player={x:loc.x,y:loc.y,vx:0,vy:0,floor:loc.index,dir:loc.x<room.w/2?1:-1,charge:0,
@@ -34,7 +39,7 @@ function createMovement(s, {notify=()=>{},recenter=()=>{}}={}) {
       if(a.floor>=0||a.coyote>0)a.charge=.001;
       else a.buffer=.12;
     }
-    if(k==='down'&&a.floor>=0&&room.surfaces[a.floor].kind!=='rock'){
+    if(k==='down'&&a.floor>=0&&!['rock','slab','shell','sand'].includes(room.surfaces[a.floor].kind)){
       a.drop=a.floor;a.floor=-1;a.coyote=0;a.vy=100;a.charge=0;
     }
     if(k==='dash'&&s.skills.has('dash')&&a.canDash&&!a.rope){
@@ -62,14 +67,35 @@ function createMovement(s, {notify=()=>{},recenter=()=>{}}={}) {
     a.vy=-680-310*Math.min(a.charge/.34,1);
     a.floor=-1;a.coyote=0;a.charge=0;a.buffer=0;a.drop=-1;
   }
+  const solid=q=>q.kind==='rock'||q.kind==='sand'||q.kind==='slab'||q.kind==='bark';
   function move(dt){
     const room=World.rooms[s.id];
     let a=s.player,dir=horizontal();
+    const {surfaces,falls}=s.live;
+    const current=Terrain.vent(room,a);
+    const flying=current&&pressed('jump')&&!a.sting&&!a.dash;
+    if(a.depart>0){
+      a.depart-=dt;
+      if(!dir)dir=a.dir;
+    }
+    if(a.floor>=0){
+      const support=surfaces[a.floor];
+      if(support.gone){a.floor=-1;a.charge=0}
+      else if(support.kind==='raft'){
+        a.x+=support.x-support.prevX;a.y+=support.y-support.prevY;
+      }
+    }
     if(a.rope){
       const [x,y]=a.rope, dx=x-a.x,dy=y-a.y,dist=Math.hypot(dx,dy),mult=1350*dt;
+      const nextX=a.x+dx*Math.min(1,mult/(dist||1)),nextY=a.y+dy*Math.min(1,mult/(dist||1));
+      if(surfaces.some(q=>!q.gone&&solid(q)&&nextX>q.x&&nextX<q.x+q.width&&
+        nextY>q.y&&nextY-40<q.y+(q.depth||room.h))){
+        a.rope=null;a.vy=0;return;
+      }
+      a.x=nextX;a.y=nextY;
       if(dist<=mult){
-        a.x=x;a.y=y;a.lastHook=a.rope;a.rope=null;a.vy=-178;a.canDash=true;a.drop=-1;
-      }else{a.x+=dx/dist*mult;a.y+=dy/dist*mult}
+        a.lastHook=a.rope;a.rope=null;a.vy=-178;a.canDash=true;a.drop=-1;
+      }
       return;
     }
     if(a.buffer>0){
@@ -81,35 +107,65 @@ function createMovement(s, {notify=()=>{},recenter=()=>{}}={}) {
       if(a.charge>=.34||!pressed('jump'))jump(a);
     }
     if(dir&&!a.dash)a.dir=dir;
-    a.vx=a.dash?a.dir*1310:dir*414;
+    a.vx=a.dash?a.dir*1310:dir*435+(surfaces[a.floor]?.drift||0);
     const prevX=a.x;
-    a.x=clamp(a.x+a.vx*dt,20,room.w-20);
-    // Earth has solid sides. Suspended branches can be crossed from below.
-    for(const q of room.surfaces){
-      if(q.kind!=='rock'||a.y<=q.y+.5)continue;
-      if(prevX<=q.x-9&&a.x>q.x-9)a.x=q.x-9;
-      if(prevX>=q.x+q.width+9&&a.x<q.x+q.width+9)a.x=q.x+q.width+9;
+    a.x=clamp(a.x+a.vx*dt,14,room.w-14);
+    // Hit the sides of rock and the undersides of overhangs, even during a dash.
+    for(let i=0;i<surfaces.length;i++){
+      const q=surfaces[i];
+      if(q.gone||!solid(q)||a.y<=q.y+.5||a.y-45>=q.y+(q.depth||room.h))continue;
+      const fromLeft=prevX<=q.x-10&&a.x>q.x-10;
+      const fromRight=prevX>=q.x+q.width+10&&a.x<q.x+q.width+10;
+      if(!fromLeft&&!fromRight)continue;
+      if(a.dash&&q.kind==='bark'){change('broken',i,a.x,a.y-55);q.gone=true;continue}
+      a.x=fromLeft?q.x-10:q.x+q.width+10;
+    }
+    if(room.nut&&!Terrain.has(s,'weight')){
+      const [index,origin,goal]=room.nut,ground=surfaces[index].y;
+      const push=Math.sign(goal-origin);
+      if(Math.abs(a.y-ground)<52&&a.vx*push>0&&
+         (a.x-s.live.nut)*push>=-66&&(prevX-s.live.nut)*push<0){
+        s.live.nut+=push*219*dt;
+        a.x=s.live.nut-push*66;
+        if((s.live.nut-goal)*push>=0){
+          s.live.nut=goal;change('weight','',goal,ground-42);notify('씨앗의 무게로 뿌리벽이 올라갔다.');
+        }
+      }
+      const wall=room.seal[0];
+      if((a.x-wall)*push>-50&&(prevX-wall)*push<=-50)a.x=wall-50*push;
     }
     if(a.dash)a.dash=Math.max(0,a.dash-dt);
-    else a.vy=Math.min(1350,a.vy+1920*dt);
+    else if(flying){
+      a.charge=0;a.vy=Math.max(-612,Math.min(0,a.vy)-3400*dt);
+      a.canDash=true;
+    }else a.vy=Math.min(1210,a.vy+1920*dt);
     const prevY=a.y;
     a.y+=a.vy*dt;
     let floor=-1;
-    if(a.vy>=0){
-      for(let i=0;i<room.surfaces.length;i++){
-        let q=room.surfaces[i];
-        if(i===a.drop||a.x<q.x-9||a.x>q.x+q.width+9||prevY>q.y+.01||a.y<q.y)continue;
-        floor=i;a.y=q.y;
+    for(let i=0;i<surfaces.length;i++){
+      const q=surfaces[i];
+      if(q.gone||i===a.drop)continue;
+      const hitX=a.x>=q.x-10&&a.x<=q.x+q.width+10;
+      if(!hitX)continue;
+      if(q.depth&&a.vy<0&&prevY-45>=q.y+q.depth-.1&&a.y-45<=q.y+q.depth){
+        a.y=q.y+q.depth+45;a.vy=0;continue;
       }
+      const wasOnRaft=q.kind==='raft'&&i===a.floor;
+      if(a.vy<0||prevY>(wasOnRaft?q.y:q.prevY)+.1||a.y<q.y)continue;
+      if(a.sting&&q.kind==='shell'){
+        change('broken',i,a.x,q.y);q.gone=true;continue
+      }
+      floor=i;a.y=q.y;
     }
     if(floor>=0){
-      let q=room.surfaces[floor];
+      let q=surfaces[floor];
+      if(q.kind==='fall')falls[floor]??=s.pressTime;
       a.vy=0;a.canDash=!a.dash;a.drop=-1;a.lastHook=null;
       if(a.sting&&q.kind==='cap'){
         a.vy=-1310;floor=-1;a.coyote=0;
       }else {
         a.coyote=.102;
-        if(floor!==a.floor&&!room.presses.some(([x])=>Math.abs(x-a.x)<132)){
+        if(floor!==a.floor&&!['fall','raft','shell','sand'].includes(q.kind)&&!room.presses.some(([x])=>Math.abs(x-a.x)<132)){
           s.safe={index:floor,x:clamp(a.x,q.x+28,q.x+q.width-28),y:q.y};
         }
       }
@@ -119,7 +175,17 @@ function createMovement(s, {notify=()=>{},recenter=()=>{}}={}) {
       if(!a.coyote)a.charge=0;
     }
     a.floor=floor;
-    if(a.y<53){a.y=53;a.vy=Math.max(0,a.vy)}
+    const path=Terrain.passage(room,a);
+    const open=path&&!Terrain.closed(s,path);
+    if(open){
+      const crossing=path.side==='up'?a.y<=25&&a.vy<0:path.side==='down'?a.y>=room.h-5:
+        path.side==='left'?a.x<=15&&a.vx<0:a.x>=room.w-15&&a.vx>0;
+      if(crossing){onCross(path);return}
+    }
+    if(path?.side==='down'&&!open&&a.y>=path.lip){
+      a.y=path.lip;a.vy=0;a.coyote=.1;a.canDash=true;
+    }
+    if(a.y<53&&(!open||path.side!=='up')){a.y=53;a.vy=Math.max(0,a.vy)}
     const hit=room.presses.some(([x,y,p])=>Math.abs(x-a.x)<54&&a.y>y-310&&a.y-54<y-pressHeight(s.pressTime,p));
     if(a.y>=room.h+6||hit){
       place(s.safe);held.clear();if(hit)notify('뿌리가 움직일 때 C로 집중',1.5);return;
@@ -128,6 +194,7 @@ function createMovement(s, {notify=()=>{},recenter=()=>{}}={}) {
   function step(dt){
     s.slow=s.aim||s.skills.has('focus')&&pressed('focus');
     s.t+=dt;s.pressTime+=dt*(s.slow?.16:1);
+    Terrain.update(s,dt);
     if(s.aim)s.target=aim();
     move(s.aim?dt*.16:dt);
 
@@ -135,5 +202,5 @@ function createMovement(s, {notify=()=>{},recenter=()=>{}}={}) {
   function cancelInput(){
     held.clear();s.aim=false;s.player.charge=0;s.player.buffer=0;
   }
-  return {place,down,up,step,cancelInput};
+  return {place,down,up,step,cancelInput,change};
 }

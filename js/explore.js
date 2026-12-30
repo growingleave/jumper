@@ -6,7 +6,7 @@ const Expedition=(()=>{
   const storage='below-roots-v1';
   const s={id:'A1',skills:new Set(),seen:new Set(),dew:new Set(),ends:new Set(),
     cam:{x:0,y:0},t:0,pressTime:0,player:null,aim:false,target:null};
-  let room, start, saved, noticeTime=0, previousPrompt='',resetConfirm=false;
+  let room, start, saved, transition, noticeTime=0, previousPrompt='',resetConfirm=false;
   const keys={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ArrowUp:'use',
     KeyW:'use',KeyE:'use',Enter:'use',KeyS:'down',ArrowDown:'down',Space:'jump',KeyZ:'jump',
     KeyX:'sting',ShiftLeft:'dash',ShiftRight:'dash',KeyC:'focus',KeyV:'silk',KeyR:'retry'};
@@ -16,22 +16,26 @@ const Expedition=(()=>{
     $('notice').textContent=str;noticeTime=seconds;
   }
   function snapshot(){
-    return {id:s.id,skills:[...s.skills],seen:[...s.seen],dew:[...s.dew],ends:[...s.ends],start};
+    return {id:s.id,skills:[...s.skills],seen:[...s.seen],dew:[...s.dew],ends:[...s.ends],changes:[...s.changes],start,version:2};
   }
   function save(){
     if(!saved)try{localStorage.setItem(storage,JSON.stringify(snapshot()))}catch{}
   }
   function restore(data){
-    for(let k of ['seen','skills','dew','ends'])s[k]=new Set(data?.[k]||[]);
+    for(let k of ['seen','skills','dew','ends','changes'])s[k]=new Set(data?.[k]||[]);
     if(!rooms[data?.id]||!data.start)enter('A1',point(rooms.A1,rooms.A1.start));
-    else enter(data.id,data.start);
+    else {
+      const r=rooms[data.id];
+      const entry=data.version===2?data.start:r.start?point(r,r.start):r.paths[0].spawn;
+      enter(data.id,entry);
+    }
   }
   function hud(){
     $('zone').textContent=zones[room.zone][0];
     $('room').textContent=room.name;
     $('inventory').textContent=s.dew.size?'♢ '+s.dew.size:'';
     $('resume').hidden=!saved;
-    const tips=[['← →','이동'],['Space','길게 눌러 차지 점프'],['↑','문 통과']];
+    const tips=[['← →','이동'],['Space','길게 눌러 차지 점프'],['↑','상호작용']];
     for(let [key,k,name] of [['sting','X','찌르기'],['dash','Shift','대시'],['focus','C','집중'],['silk','V','실 발사']]){
       const active=s.skills.has(key);
       if(active)tips.push([k,name]);
@@ -40,14 +44,46 @@ const Expedition=(()=>{
     if(tips.length>5)tips[1][1]='점프';
     $('keys').innerHTML=tips.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+t+'</span>').join('');
   }
-  function enter(id,spawn){
-    s.target=null;
+  function enter(id,spawn,arrival){
+    s.target=null;s.aim=false;
     room=rooms[id];s.id=id;s.seen.add(id);s.pressTime=0;
     start={x:spawn.x,y:spawn.y,index:spawn.index};
     s.safe=start;
-    Paint.prepare(room,s.skills);hud();place(start);cancelInput();save();
-    notify(saved?'답사 중  ·  '+room.name+(room.boss?'  /  '+room.boss+'의 터':''):room.boss?room.boss+'의 터':'',1.65);
-    prompt();
+    Terrain.load(s);Paint.prepare(room);hud();place(start);
+    if(!arrival)cancelInput();
+    else {
+      let a=s.player;
+      if(arrival.side==='up'){
+        a.x=arrival.x;a.y=98;a.floor=-1;a.vy=310;a.coyote=0;
+      }else if(arrival.side==='down'){
+        a.x=arrival.x;a.y=arrival.lip-105;a.floor=-1;a.vy=-214;
+        a.dir=Math.sign(start.x-a.x);a.depart=.53;
+      }else{
+        a.dir=arrival.side==='left'?1:-1;
+        a.x=arrival.x+61*a.dir;a.depart=.14;
+      }
+      camera(1);
+    }
+    save();
+    notify(room.boss?room.boss+'의 터':'',1.65);prompt();
+  }
+  // Freeze only during the short exit fade. Carry held movement keys across.
+  function cross(exit){
+    if(transition)return;
+    transition={exit,time:0,entered:false};
+  }
+  function fade(dt){
+    if(!transition)return;
+    const tr=transition;
+    tr.time+=dt;
+    if(!tr.entered&&tr.time>=.135){
+      tr.entered=true;
+      const next=rooms[tr.exit.to],arrival=next.paths.find(p=>p.to===s.id);
+      if(tr.exit.need==='latch')s.skills.add('latch');
+      enter(next.id,arrival.spawn,arrival);
+    }
+    $('curtain').style.opacity=tr.entered?Math.max(0,1-(tr.time-.135)/.185):tr.time/.135;
+    if(tr.time>=.32)transition=null;
   }
   function camera(k){
     let a=s.player;
@@ -66,29 +102,38 @@ const Expedition=(()=>{
       let loc=point(room,room.exit.slice(1));
       if(close(loc))return {...loc,exit:room.exit[0]};
     }
-    return room.doors.find(close);
+    for(let i=0;i<room.buds.length;i++){
+      let loc=point(room,room.buds[i]);
+      if(close(loc)&&!Terrain.has(s,'bud',i))return {...loc,bud:i};
+    }
   }
-  function locked(d){
-    return d.need&&!s.skills.has(d.need)&&!(d.need==='latch'&&s.id==='L2');
-  }
+  const directions={left:'←',right:'→',up:'↑',down:'↓'};
   function prompt(){
-    const a=s.player, d=nearby();let hint='',x,y;
+    const a=s.player,d=nearby(),path=Terrain.passage(room,a),q=s.live.surfaces[a.floor];
+    let hint='',x=a.x,y=a.y-94;
+    const action=touch?'사용  ':'↑  ', jump=touch?'점프':'Space';
     if(d){
-      const key=touch?'입장  ':'↑  ';
-      if(d.gift)hint=key+skills[d.gift][1]+'의 흔적 · '+skills[d.gift][0];
-      else if(d.exit)hint=key+d.exit+(s.ends.has(s.id)?'  ✓':'');
-      else if(locked(d)){
-        hint=d.need==='latch'?'건너편에서 잠긴 빗장':d.need==='light'?'앞이 너무 어두워…':skills[d.need][0]+' 필요';
-      }else {
-        const dest=rooms[d.to];
-        const name=dest.zone!==room.zone?zones[dest.zone][0]:dest.name;
-        hint=key+(d.need==='latch'&&!s.skills.has('latch')?'빗장 열기 · ':'')+name;
+      if(d.gift)hint=action+skills[d.gift][1]+'의 흔적 · '+skills[d.gift][0];
+      else if(d.exit)hint=action+d.exit+(s.ends.has(s.id)?'  ✓':'');
+      else hint=action+'꽃 피우기';
+      x=d.x;y=d.y-(d.exit?190:123);
+    }else if(path){
+      if(Terrain.closed(s,path)){
+        hint=path.need==='latch'?'건너편에서 잠긴 빗장':path.need==='light'?'앞이 너무 어두워…':skills[path.need][0]+' 필요';
+      }else{
+        const dest=rooms[path.to];
+        hint=directions[path.side]+'  '+(room.zone===dest.zone?dest.name:zones[dest.zone][0]);
+        if(path.side==='down')hint+='  ·  아래로 낙하';
       }
-      x=d.x;y=d.y-(d.gift?106:187);
-    }else if(a.floor>=0&&room.surfaces[a.floor].kind==='cap'&&s.skills.has('sting')){
-      hint=touch?'점프 후 찌르기':'점프 후 X  ·  버섯 반동';x=a.x;y=a.y-87;
-    }else if(s.id==='D4'&&!s.skills.has('silk')){
-      hint='높은 고리에 실을 걸 수 있을 것 같다';x=485;y=131;
+    }else if(room.nut&&!Terrain.has(s,'weight')&&Math.abs(a.x-s.live.nut)<240&&Math.abs(a.y-room.seal[1])<135){
+      hint='← 씨앗을 밀어 저울에 올리기';
+    }else if(q?.kind==='cap'&&s.skills.has('sting'))hint=touch?'점프 후 찌르기':'점프 후 X  ·  버섯 반동';
+    else if(q?.kind==='shell')hint=s.skills.has('sting')?'점프 후 '+(touch?'찌르기':'X')+'  ·  지층 깨기':'갈라진 바닥';
+    else if(s.live.surfaces.some(v=>v.kind==='bark'&&!v.gone&&Math.abs(a.x-v.x-v.width/2)<245&&a.y<v.depth+60))hint=(touch?'대시':'Shift')+'  ·  껍질 돌파';
+    else if(Terrain.vent(room,a)&&a.floor>=0)hint=jump+' 길게  ·  기류 타기';
+    else if(s.id==='D4'&&!s.skills.has('silk')&&a.x<1750)hint='높은 고리에 실을 걸 수 있을 것 같다';
+    else if(room.buds.length&&!Terrain.active(s)&&room.surfaces.some(v=>v.kind==='bloom'&&Math.abs(a.x-v.x)<230&&Math.abs(v.y-a.y)<220)){
+      hint='주변의 꽃망울을 피워 보자';
     }
     if(hint!==previousPrompt){
       $('prompt').textContent=hint;previousPrompt=hint;
@@ -101,21 +146,21 @@ const Expedition=(()=>{
   function use(){
     const d=nearby(); if(!d)return;
     if(d.gift){
-      s.skills.add(d.gift);Paint.prepare(room,s.skills);hud();save();
+      s.skills.add(d.gift);hud();save();
       notify('◆  '+skills[d.gift][0]+'   ·   '+skills[d.gift][2],4);
     }else if(d.exit){
       s.ends.add(s.id);save();
       notify(d.exit+'에 도달했어.  '+(s.ends.size===2?'두 관문을 모두 찾았어!':'여기까지가 하층의 끝이야.'),4);
-    }else if(!locked(d)){
-      if(d.need==='latch')s.skills.add('latch');
-      enter(d.to,rooms[d.to].doors.find(e=>e.to===s.id));
-    }else if(d.need==='light')notify('빛을 품은 곤충이 왼쪽 높은 발판에 있다.',3);
-    else if(d.need==='latch')notify('뿌리공동 하부에서 열 수 있다.');
-    else notify(skills[d.need][0]+' 능력을 먼저 찾아야 해.');
+    }else if(d.bud!==undefined){
+      motion.change('bud',d.bud,d.x,d.y-58);
+      const count=room.buds.filter((_,i)=>Terrain.has(s,'bud',i)).length;
+      notify(Terrain.active(s)?'꽃이 피어 다리가 자라났다.':'피어난 꽃   '+count+' / '+room.buds.length,1.9);
+    }
   }
-  const motion=createMovement(s,{notify,recenter:()=>camera(1)});
+  const motion=createMovement(s,{notify,recenter:()=>camera(1),onChange:save,onCross:cross});
   const {place,step,cancelInput,up}=motion;
   function down(k){
+    if(transition&&['use','retry'].includes(k))return;
     if(k==='use')use();
     else if(k==='retry'){s.safe=start;place(start)}
     else motion.down(k);
@@ -133,7 +178,8 @@ const Expedition=(()=>{
   function frame(time){
     if(!paused()){
       const dt=Math.min((time-last)/1000,.065),n=Math.max(1,Math.ceil(dt*120));
-      for(let i=0;i<n;i++)step(dt/n);
+      fade(dt);
+      for(let i=0;i<n&&!transition;i++)step(dt/n);
       if(noticeTime>0&&(noticeTime-=dt)<=0)notify('',0);
       collect();
       camera(1-Math.exp(-dt*12));
@@ -142,19 +188,20 @@ const Expedition=(()=>{
     last=time;requestAnimationFrame(frame);
   }
   function inspect(id) {
-    if(!saved)saved={...snapshot(),player:{...s.player,charge:0},safe:s.safe,pressTime:s.pressTime};
+    if(!saved)saved={...snapshot(),player:{...s.player,charge:0},safe:s.safe,live:s.live,pressTime:s.pressTime};
     s.skills=new Set([...Object.keys(skills),'latch']);
+    s.changes=new Set();
     $('atlas').close();
-    const dest=rooms[id]; enter(id,dest.start?point(dest,dest.start):dest.doors[0]);
+    const dest=rooms[id]; enter(id,dest.start?point(dest,dest.start):dest.paths[0].spawn);
   }
   function stopInspect(){
-    if(!saved)return;
+    if(!saved||transition)return;
     const data=saved;saved=null;restore(data);
-    s.player=data.player;s.safe=data.safe;s.pressTime=data.pressTime;camera(1);
+    s.player=data.player;s.live=data.live;s.safe=data.safe;s.pressTime=data.pressTime;camera(1);
     notify('원래 탐험으로 돌아왔어.',1.4);
   }
   function showMap(){
-    if(paused())return;
+    if(paused()||transition)return;
     cancelInput();
     $('stats').textContent=(saved?'답사 중   ·   ':'')+'방 '+s.seen.size+' / '+Object.keys(rooms).length+'　·　이슬 '+s.dew.size;
     $('chart').innerHTML=Atlas.layout(s);
@@ -164,6 +211,7 @@ const Expedition=(()=>{
   $('map').onclick=showMap;
   $('resume').onclick=stopInspect;
   $('help').onclick=()=>{
+    if(transition)return;
     cancelInput();resetConfirm=false;$('reset').textContent='처음부터';$('guide').showModal()
   };
   $('respawn').onclick=()=>{$('guide').close();place(start);s.safe=start};
@@ -185,7 +233,7 @@ const Expedition=(()=>{
   $('chart').onclick=e=>{let id=e.target.closest('[data-id]')?.dataset.id;if(id)inspect(id)};
   for(let k of ['pointerover','focusin'])$('chart').addEventListener(k,e=>{
     const r=rooms[e.target.closest('[data-id]')?.dataset.id];
-    if(r)$('inspect').textContent=zones[r.zone][0]+'  /  '+r.name+'  ·  답사하기';
+    if(r)$('inspect').textContent=zones[r.zone][0]+'  /  '+r.name+'  ·  '+(Terrain.label(r).split(' · ')[0]||'답사하기');
   });
   window.addEventListener('keydown',e=>{
     if(e.code==='KeyM'){

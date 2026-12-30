@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050d19">
   <link rel="icon" href="data:,">
   <title>뿌리 아래 · 하층 탐험</title>
-  <link rel="stylesheet" href="css/grotto.css">
+  <link rel="stylesheet" href="css/grotto.css?v=2">
 </head>
 <body>
   <main id="game" aria-label="뿌리 아래">
@@ -40,15 +40,16 @@
     <div id="pad">
       <div><button data-key="left">◀</button><button data-key="right">▶</button><button data-key="down">↓</button></div>
       <div><button data-key="silk">실</button><button data-key="focus">집중</button><button data-key="dash">대시</button>
-        <button data-key="sting">찌르기</button><button data-key="use">입장</button><button data-key="jump">점프</button></div>
+        <button data-key="sting">찌르기</button><button data-key="use">사용</button><button data-key="jump">점프</button></div>
     </div>
+    <div id="curtain"></div>
     <dialog id="guide">
       <div class="modalHead"><h2>조작법</h2><button class="close" aria-label="닫기">×</button></div>
       <dl>
         <dt>← → / A D</dt><dd>이동</dd>
-        <dt>Space / Z</dt><dd>짧게 눌러 점프 · 길게 누르면 차지 점프</dd>
+        <dt>Space / Z</dt><dd>짧게 점프 · 길게 차지 점프 또는 기류 타기</dd>
         <dt>↓ / S</dt><dd>나뭇가지와 버섯 아래로 내려가기</dd>
-        <dt>↑ / W / Enter</dt><dd>문 통과 · 사라진 곤충의 능력 계승</dd>
+        <dt>↑ / W / Enter</dt><dd>꽃 피우기 · 사라진 곤충의 능력 계승</dd>
         <dt>X</dt><dd>공중에서 하단 찌르기 · 붉은 갓에서 반동</dd>
         <dt>Shift</dt><dd>공중 또는 지상 대시</dd>
         <dt>C</dt><dd>누르는 동안 집중해 주변 시간 늦추기</dd>
@@ -56,7 +57,7 @@
         <dt>R</dt><dd>방 입구로 즉시 복귀</dd>
         <dt>M / Esc</dt><dd>지도 열기 · 창 닫기</dd>
       </dl>
-      <p>금빛 문 앞에서 ↑를 눌러 옆방으로 이동해. 지도에서 방을 선택하면 능력을 모두 갖춘 상태로 답사할 수 있어. 답사를 마치면 원래 탐험으로 돌아와.</p>
+      <p>길 끝으로 달리거나 틈으로 떨어지면 다음 구역으로 이어져. 바람이 오르는 곳에서 점프를 길게 누르면 기류를 탈 수 있어. 지도에서 방을 선택하면 능력을 모두 갖춘 상태로 답사할 수 있어. 답사를 마치면 원래 탐험으로 돌아와.</p>
       <div class="actions"><button id="respawn">방 입구로</button><button id="reset">처음부터</button></div>
     </dialog>
     <dialog id="atlas">
@@ -67,10 +68,11 @@
         <a href="docs/metroidvania/lower-rooms.svg" target="_blank" rel="noopener">크게 보기 ↗</a></div>
     </dialog>
   </main>
-  <script src="js/world.js"></script>
-  <script src="js/movement.js"></script>
-  <script src="js/grotto.js"></script>
-  <script src="js/atlas.js"></script>
-  <script src="js/explore.js"></script>
+  <script src="js/world.js?v=2"></script>
+  <script src="js/terrain.js?v=2"></script>
+  <script src="js/movement.js?v=2"></script>
+  <script src="js/grotto.js?v=2"></script>
+  <script src="js/atlas.js?v=2"></script>
+  <script src="js/explore.js?v=2"></script>
 </body>
 </html>

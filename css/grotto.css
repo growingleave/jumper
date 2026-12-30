@@ -65,3 +65,4 @@ i,b,em{font-style:normal;color:#ffe190}b{color:#96eafa}em{color:#ffa091}
   #atlas{font-size:2.4vw}
   .foot{min-width:690px}
 }
+#curtain{position:absolute;inset:0;background:#030811;opacity:0;pointer-events:none;z-index:4}
