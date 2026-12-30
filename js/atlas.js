@@ -17,7 +17,7 @@ const Atlas = (() => {
       out+=text(20,61,'뿌리 아래   /   하층 상세도',45,'#fff1ca');
       out+=text(2533,58,'44개 방    ·    ◆  능력 계승      ♢  이슬      ◎  보스 터      ●  출구      ▣  통과 조건',27,'#d2dfed','end');
       out+=text(24,118,'같은 면에 흰 틈이 있는 방끼리 오갈 수 있다.   05 하부에서 06을 돌아 05 상부로 올라간다.',25,'#acc1cf');
-      out+=text(2533,118,'가로선은 발판   /   붉은 갓은 반동   /   금색 고리는 실 발사 지점',25,'#acc1cf','end');
+      out+=text(2533,118,'밝은 선은 바닥   /   짙은 면은 암반   /   붉은 갓은 반동   /   금색 고리는 실 발사 지점',25,'#acc1cf','end');
     }
     out+='<g transform="translate(0 '+top+')">';
     for(let r of Object.values(rooms)){
@@ -30,17 +30,20 @@ const Atlas = (() => {
       out+=text(14,35,r.id,22,color);
       out+=text(57,35,r.name,22,here?'#fff7a3':'#f2f6fd');
       if(here)out+=circle(w-19,23,8,'#ffeb8b','#fff');
+      // Rock is one silhouette. Bright lines mark the places to stand.
+      let rock='',floors='';
       for(let s of r.surfaces){
-        const l=tx(s.x),u=ty(s.y),len=tx(s.x+s.width)-l;
-        if(s.kind==='slab'||s.kind==='bark')out+=box(l,u,len,ty(s.y+s.depth)-u,color,'opacity=".55"');
-        if(s.kind==='rock'||s.kind==='sand')out+=box(l,u,len,h-6-u,color,'opacity=".28"');
-        out+=box(l,u-2,len,5,s.kind==='cap'?'#ff817e':color,'rx="2"');
-        if(s.kind==='cap')out+=path('M'+(l+len/2-6)+' '+(u-6)+'l6 -6 6 6','none','#ffadaa',3);
+        const l=tx(s.x),u=ty(s.y),len=tx(s.x+s.width)-l,wall=s.kind==='bark';
+        if(['slab','rock','sand'].includes(s.kind)){
+          rock+='M'+l+' '+u+'h'+len+'V'+(s.depth?ty(s.y+s.depth):h-6)+'h'+-len+'z';
+          if(s.y)floors+='M'+l+' '+u+'h'+len;
+        }else if(wall)out+=box(l,u,len,ty(s.y+s.depth)-u,'#ffba6b');
+        else out+=box(l,u-1,len,3,s.kind==='cap'?'#ff817e':s.kind==='shell'?'#ffba6b':color);
       }
+      out+=path(rock,color).replace('/>',' opacity=".34"/>')+path(floors,'none',color,2);
       for(let a of r.anchors)out+=circle(tx(a[0]),ty(a[1]),6,'#252743','#ffe496');
       for(let a of r.presses)out+=path('M'+tx(a[0])+' '+(ty(a[1])-9)+'l-8 -16h16Z','#ff896e');
       for(let d of r.paths)out+=circle(tx(d.x),ty(d.y)-4,5,'#fff4ce');
-      for(let [x,y,top] of r.vents)out+=path('M'+tx(x)+' '+ty(y)+'V'+ty(top),'none','#aef4ea',2);
       for(let mark of r.buds){
         let loc=point(r,mark);
         out+=circle(tx(loc.x),ty(loc.y)-9,6,'#ffb37c');

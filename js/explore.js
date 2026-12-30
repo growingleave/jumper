@@ -16,17 +16,19 @@ const Expedition=(()=>{
     $('notice').textContent=str;noticeTime=seconds;
   }
   function snapshot(){
-    return {id:s.id,skills:[...s.skills],seen:[...s.seen],dew:[...s.dew],ends:[...s.ends],changes:[...s.changes],start,version:2};
+    return {id:s.id,skills:[...s.skills],seen:[...s.seen],dew:[...s.dew],ends:[...s.ends],changes:[...s.changes],start,version:3};
   }
   function save(){
     if(!saved)try{localStorage.setItem(storage,JSON.stringify(snapshot()))}catch{}
   }
   function restore(data){
     for(let k of ['seen','skills','dew','ends','changes'])s[k]=new Set(data?.[k]||[]);
+    // Broken walls are stored by surface number, which changed with the new terrain.
+    if(data&&data.version!==3)for(const c of s.changes)if(c.includes(':broken'))s.changes.delete(c);
     if(!rooms[data?.id]||!data.start)enter('A1',point(rooms.A1,rooms.A1.start));
     else {
       const r=rooms[data.id];
-      const entry=data.version===2&&validSpawn(r,data.start)?data.start:r.start?point(r,r.start):r.paths[0].spawn;
+      const entry=data.version===3&&validSpawn(r,data.start)?data.start:r.start?point(r,r.start):r.paths[0].spawn;
       enter(data.id,entry);
     }
   }
@@ -111,7 +113,7 @@ const Expedition=(()=>{
   function prompt(){
     const a=s.player,d=nearby(),path=Terrain.passage(room,a),q=s.live.surfaces[a.floor];
     let hint='',x=a.x,y=a.y-94;
-    const action=touch?'사용  ':'↑  ', jump=touch?'점프':'Space';
+    const action=touch?'사용  ':'↑  ';
     if(d){
       if(d.gift)hint=action+skills[d.gift][1]+'의 흔적 · '+skills[d.gift][0];
       else if(d.exit)hint=action+d.exit+(s.ends.has(s.id)?'  ✓':'');
@@ -130,8 +132,7 @@ const Expedition=(()=>{
     }else if(q?.kind==='cap'&&s.skills.has('sting'))hint=touch?'점프 후 찌르기':'점프 후 X  ·  버섯 반동';
     else if(q?.kind==='shell')hint=s.skills.has('sting')?'점프 후 '+(touch?'찌르기':'X')+'  ·  지층 깨기':'갈라진 바닥';
     else if(s.live.surfaces.some(v=>v.kind==='bark'&&!v.gone&&Math.abs(a.x-v.x-v.width/2)<245&&a.y<v.depth+60))hint=(touch?'대시':'Shift')+'  ·  껍질 돌파';
-    else if(Terrain.vent(room,a)&&a.floor>=0)hint=jump+' 길게  ·  기류 타기';
-    else if(s.id==='D4'&&!s.skills.has('silk')&&a.x<1750)hint='높은 고리에 실을 걸 수 있을 것 같다';
+    else if(s.id==='D4'&&!s.skills.has('silk'))hint='높은 고리에 실을 걸 수 있을 것 같다';
     else if(room.buds.length&&!Terrain.active(s)&&room.surfaces.some(v=>v.kind==='bloom'&&Math.abs(a.x-v.x)<230&&Math.abs(v.y-a.y)<220)){
       hint='주변의 꽃망울을 피워 보자';
     }

@@ -72,8 +72,6 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
     const room=World.rooms[s.id];
     let a=s.player,dir=horizontal();
     const {surfaces,falls}=s.live;
-    const current=Terrain.vent(room,a);
-    const flying=current&&pressed('jump')&&!a.sting&&!a.dash;
     if(a.depart>0){
       a.depart-=dt;
       if(!dir)dir=a.dir;
@@ -131,14 +129,11 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
           s.live.nut=goal;change('weight','',goal,ground-42);notify('씨앗의 무게로 뿌리벽이 올라갔다.');
         }
       }
-      const wall=room.seal[0];
-      if((a.x-wall)*push>-50&&(prevX-wall)*push<=-50)a.x=wall-50*push;
+      const [wall,base,top]=room.seal;
+      if(a.y>top&&a.y<=base+1&&(a.x-wall)*push>-50&&(prevX-wall)*push<=-50)a.x=wall-50*push;
     }
     if(a.dash)a.dash=Math.max(0,a.dash-dt);
-    else if(flying){
-      a.charge=0;a.vy=Math.max(-612,Math.min(0,a.vy)-3400*dt);
-      a.canDash=true;
-    }else a.vy=Math.min(1210,a.vy+1920*dt);
+    else a.vy=Math.min(1210,a.vy+1920*dt);
     const prevY=a.y;
     a.y+=a.vy*dt;
     let floor=-1;

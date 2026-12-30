@@ -43,9 +43,6 @@ const Terrain=(()=>{
     }
     while(live.bursts.length&&s.t-live.bursts[0].t>1)live.bursts.shift();
   }
-  function vent(r,a){
-    return r.vents.find(([x,y,top,w])=>Math.abs(x-a.x)<w/2&&a.y<=y+24&&a.y>=top-18);
-  }
   function passage(r,a){
     return r.paths.find(p=>{
       if(p.side==='down')return Math.abs(a.x-p.x)<180&&a.y>=p.lip-133;
@@ -66,8 +63,9 @@ const Terrain=(()=>{
     if(any('sand'))result.push('흐르는 모래');
     if(any('fall'))result.push('부서지는 가지');
     if(r.presses.length)result.push('압착 뿌리');
-    if(r.vents.length)result.push('상승 기류');
+    if(r.anchors.length)result.push('실 고리');
+    result.push(r.floors.length+'층 구조');
     return result.join(' · ');
   }
-  return {load,update,has,key,active,closed,vent,passage,label};
+  return {load,update,has,key,active,closed,passage,label};
 })();

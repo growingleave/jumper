@@ -176,8 +176,8 @@ const Paint = (() => {
           c.save(); c.translate(864,688);c.scale(d,1);
           for(let i=0;i<10;i++){
             const x=120+i*66,y=-17-i*38;
-            poly([x-86,0,x-19,y-70,x+226,y-186,x+255,0],vgrad(y-176,0,p[3],p[2],p[1]));
-            poly([x-86,0,x-19,y-70,x+226,y-186,x+46,y-38],p[1]+'71');
+            poly([x-86,360,x-19,y-70,x+226,y-186,x+255,360],vgrad(y-176,300,p[3],p[2],p[1]));
+            poly([x-86,360,x-19,y-70,x+226,y-186,x+46,y-38],p[1]+'71');
           }
           for(let j=0;j<3;j++)root([56+j*61,10,206+j*42,-112,170+j*93,-254,64+j*141,-289],32+j*4,p[1],p[3]+'6a');
           c.restore();
@@ -329,12 +329,11 @@ const Paint = (() => {
       if(rand()<.39)tuft(j,y-2,rand()*17+4,p[5],p[4],5);
     }
   }
-  function ledge({x,y,width:w,kind,depth:height}){
-    let h=room.h;
+  function ledge({x,y,width:w,kind,stem=80}){
     if(kind==='cap'){
       // The luminous, slightly concave rim is the pogo surface.
       let u=x+w*.5;
-      root([u,h+80,u+67,y+127,u-27,y+146,u,y-8],39,p[1],p[3]+'59');
+      root([u,y+stem+18,u+27,y+stem*.8,u-17,y+stem*.6,u,y-8],39,p[1],p[3]+'59');
       ellipse(u,y+32,w*.49,31,p[4]);
       for(let i=0;i<=20;i++){
         let q=PI*i/20;
@@ -352,57 +351,14 @@ const Paint = (() => {
       root([x+w,y+16,x+w*.66,y+36,x+w*.67,y+6,x,y+6],19,p[1],p[2]);
       for(let u=x+13;u<x+w;u+=41)vine(u,y+4,rand()*131,p[1],p[3]);
     }else{
-      const ground=kind==='rock'||kind==='sand'||kind==='slab';
-      const depth=height|| (ground?Math.min(h-y+120,362):70);
-      if(ground&&!height){c.fillStyle=p[0];c.fillRect(x+4,y+13,w-8,h-y+18)}
-      c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);
-      for(let i=10;i<=depth;i+=29)c.lineTo(x+w-rand()*14,i+y);
-      if(ground)c.lineTo(x,y+depth);
-      else c.lineTo(x+w*.44,y+depth*1.4);
-      for(let i=depth;i>=10;i-=29)c.lineTo(x+rand()*14,i+y);
-      c.closePath();shape(vgrad(y,y+144,p[1],p[0]),p[0],6);
-      c.save();c.clip();
-      for(let j=0;j<depth;j+=40){
-        for(let i=x-rand()*85;i<x+w;i+=51+rand()*35){
-          let end=i+53+rand()*40,mid=y+j+rand()*21;
-          poly([i,mid,i+24,mid-8,end,mid+3,end-17,mid+35,i+24,mid+50,i+4,mid+21],p[0]+'af');
-          poly([i,mid,i+24,mid-8,end,mid+3,i+22,mid+8],p[2]+'54');
-          poly([i+22,mid+8,end,mid+3,end-17,mid+35,i+24,mid+50],p[1]+'66')
-        }
-      }
-      c.fillStyle=vgrad(y,y+175,p[0]+'00',p[0]+'ee');c.fillRect(x,y,w,depth);
-      if(height>300){
-        // Leave a jagged, illuminated underside on long hanging buttresses.
-        const bottom=y+height;
-        c.fillStyle=vgrad(bottom-234,bottom,p[1]+'00',p[1],p[2]);
-        c.fillRect(x,bottom-234,w,235);
-        for(let u=x;u<x+w;u+=38+rand()*42){
-          const len=49+rand()*100;
-          poly([u,bottom-211,u+41,bottom-len,u+28,bottom-16,u+15,bottom,u-14,bottom-41],p[0]+'ab');
-          poly([u-14,bottom-41,u+15,bottom,u+1,bottom-14],p[3]+'69');
-          root([u+118,y,u-115,y+height*.58,u+205,bottom-216,u+6,bottom-17],40,p[1],p[2]+'84');
-        }
-        for(let j=y+110;j<bottom-160;j+=98){
-          for(let dir of [-1,1]){
-            let u=dir===1?x:x+w;
-            poly([u,j-70,u+dir*47,j-7,u+dir*25,j+43,u,j+65],p[1]);
-            poly([u,j-11,u+dir*47,j-7,u+dir*27,j+9],p[2]);
-          }
-        }
-      }
-      for(let u=x+5;u<x+w;u+=37+rand()*130){
-        root([u,y,u+rand()*91,y+48,u-74,y+85,u+53,y+153],14,p[0],p[2]+'5b')
-      }
-      c.restore();
-      if(height>300){
-        for(let u=x+20;u<x+w-20;u+=29+rand()*25){
-          const b=y+height;
-          ellipse(u,b-5,25,12+rand()*10,p[1],0,p[2],1);
-          vine(u,b-6,28+rand()*73,p[1],p[5]);
-          if(rand()<.5)ellipse(u,b+10,3,5,p[4]);
-        }
-      }
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+w,y);c.lineTo(x+w-9,y+25);
+      c.lineTo(x+w*.7,y+41);c.lineTo(x+w*.44,y+66);c.lineTo(x+w*.2,y+38);c.lineTo(x+7,y+22);
+      c.closePath();shape(vgrad(y,y+70,p[2],p[1],p[0]),p[0],5);
+      for(let u=x+13;u<x+w;u+=41)vine(u,y+12,rand()*91,p[1],p[3]);
     }
+    ground(x,y,w);
+  }
+  function ground(x,y,w){
     if(room.zone==='S'){
       c.fillStyle=vgrad(y-5,y+28,p[4],p[3],p[2]);c.fillRect(x,y-4,w,30);
       for(let a=0;a<w;a+=5)ellipse(x+a,y+rand()*12,2,1,p[2]);
@@ -410,45 +366,80 @@ const Paint = (() => {
   }
   // Cache nearby terrain tiles, not a bitmap the size of the whole level.
   const tiles=new Map(),size=768;
-  const fixed=['ledge','log','sand','rock','slab','cap'];
+  const mass=['rock','slab','sand'];
+  // Neighbouring blocks share one face. Only the outline of the union is lit.
+  function rockface(x,y,solids){
+    c.save();c.beginPath();
+    for(const s of solids)c.rect(s.x,s.y,s.width,s.depth||room.h-s.y);
+    c.fillStyle=p[0];c.fill();c.clip();
+    for(let v=Math.floor(y/88)-1;v*88<y+size+88;v++)for(let u=Math.floor(x/104)-1;u*104<x+size+104;u++){
+      seedAt(u*7919+v*104729+11);
+      const a=u*104+(v%2?48:0)+rand()*30,b=v*88+rand()*26,w=66+rand()*46,k=46+rand()*34;
+      poly([a,b+12,a+w*.4,b,a+w,b+10,a+w*.86,b+k*.8,a+w*.42,b+k,a+7,b+k*.6],p[1]+'3d');
+      poly([a,b+12,a+w*.4,b,a+w,b+10,a+w*.45,b+20],p[2]+'2e');
+      if(rand()<.16)root([a,b,a+90,b+40,a-60,b+90,a+50,b+170],9,p[1]+'7a');
+    }
+    for(const s of solids){
+      if(s.y>0){c.fillStyle=vgrad(s.y,s.y+118,p[2]+'d0',p[1]+'92',p[0]+'00');c.fillRect(s.x,s.y,s.width,118)}
+      if(s.depth){const b=s.y+s.depth;c.fillStyle=vgrad(b-64,b,p[1]+'00',p[1]+'c8');c.fillRect(s.x,b-64,s.width,64)}
+    }
+    for(const e of room.sides){
+      const far=e.x-e.dir*62;
+      c.fillStyle=gradient(c.createLinearGradient(e.x,0,far,0),[p[2]+'a0',p[1]+'70',p[0]+'00']);
+      c.fillRect(Math.min(e.x,far),e.y,62,e.h);
+    }
+    c.restore();
+  }
+  // Chipped blocks along a wall stay within the collision margin.
+  function cliff({x,y,h,dir}){
+    seedAt(x*31+y*577);
+    for(let v=y+4;v<y+h-8;){
+      const len=Math.min(y+h-v,24+rand()*46),out=3+rand()*8;
+      poly([x-dir*16,v,x+dir*out*.6,v+3,x+dir*out,v+len*.35,x+dir*out*.5,v+len-2,x-dir*16,v+len],p[1],p[0],2);
+      poly([x-dir*12,v+2,x+dir*out*.6,v+3,x+dir*out,v+len*.35,x-dir*7,v+len*.3],p[2]);
+      if(rand()<.12)tuft(x,v+len*.5,30,p[1],p[5],6);
+      v+=len+rand()*9;
+    }
+  }
+  function ceiling(x,y,w){
+    seedAt(x*89+y*211);
+    for(let u=x+9;u<x+w-6;u+=22+rand()*24){
+      const k=8+rand()*15;
+      poly([u-15,y-6,u+15,y-6,u+8,y+k*.4,u+rand()*6-3,y+k],p[1],p[0],2);
+      if(rand()<.2)vine(u,y+3,24+rand()*66,p[1],p[5]);
+      else if(room.zone==='D'||room.zone==='W')if(rand()<.3)poly([u-9,y,u+9,y,u+2,y+30+rand()*34],p[1],p[2],1);
+    }
+  }
   function tile(tx,ty){
     const id=tx+ty*100;
     if(tiles.has(id))return tiles.get(id);
     const ctx=c, layerCanvas=layer(size,size),x=tx*size,y=ty*size;
     c.translate(-x,-y);
-    const visible=room.surfaces.filter(s=>fixed.includes(s.kind)&&
-      s.x<x+size+176&&s.x+s.width>x-176&&s.y<y+size+163&&
-      (['rock','sand','cap'].includes(s.kind)||s.y+(s.depth||0)>y-192));
-    for(let s of visible){
-      if(s.kind==='cap'||s.y<y-28)continue;
-      seedAt(s.x*167+s.y);
-      for(let u=s.x+12;u<s.x+s.width;u+=27+rand()*64){
+    const near=(u,v,w,h,pad=170)=>u<x+size+pad&&u+w>x-pad&&v<y+size+pad&&v+h>y-pad;
+    const solids=room.surfaces.filter(s=>mass.includes(s.kind)&&near(s.x,s.y,s.width,s.depth||room.h-s.y));
+    const tops=[];
+    for(const s of solids)if(s.y>0)for(let u=0;u<s.width;u+=320){
+      const w=Math.min(320,s.width-u);if(near(s.x+u,s.y,w,1))tops.push([s.x+u,s.y,w]);
+    }
+    for(const [u0,v,w] of tops){
+      seedAt(u0*167+v);
+      for(let u=u0+12;u<u0+w-8;u+=27+rand()*64){
         let large=rand()>.58;
-        tuft(u,s.y+5,large?65:26,p[1],p[2]);
-        if(large)frond(u,s.y+3,53+rand()*67,rand()*1.75-.77,p[1],p[3]+'9a');
-        if(rand()<.34)mushroom(u,s.y,.13+rand()*.21,p[1],p[4],true);
+        tuft(u,v+5,large?58:26,p[1],p[2]);
+        if(large)frond(u,v+3,46+rand()*60,rand()*1.75-.77,p[1],p[3]+'9a');
+        if(rand()<.3)mushroom(u,v,.13+rand()*.21,p[1],p[4],true);
       }
     }
-    if(room.id==='A1'){
-      for(let [u,v,k] of [[50,738,1.13],[134,738,.64],[23,738,.51],[1003,1045,.91],[1064,1045,.55]])
-        mushroom(u,v+room.origin[1],k,p[1],p[3],true);
-    }
-    for(let s of visible.sort((a,b)=>b.y-a.y)){
-      seedAt(s.x*55+s.y*301);
-      if(['rock','sand'].includes(s.kind)&&s.y<y-233){
-        c.fillStyle=p[0];c.fillRect(s.x,s.y,s.width,room.h);continue;
-      }
-      ledge(s);
+    rockface(x,y,solids);
+    for(const e of room.sides)if(near(e.x,e.y,1,e.h))cliff(e);
+    for(const s of solids)if(s.depth&&near(s.x,s.y+s.depth,s.width,1))ceiling(s.x,s.y+s.depth,s.width);
+    for(const [u,v,w] of tops){seedAt(u*55+v*301);ground(u,v,w)}
+    for(const s of room.surfaces)if(['ledge','log','cap'].includes(s.kind)&&near(s.x,s.y,s.width,90)){
+      seedAt(s.x*55+s.y*301);ledge(s);
     }
     seedAt(118);
     if(room.exit){
       let m=World.point(room,room.exit.slice(1));arch(m.x,m.y,false,true);
-    }
-    const h=room.h;
-    if(y+size>h-121)for(let u=0;u<room.w;u+=16){
-      if(room.paths.some(q=>q.side==='down'&&Math.abs(u-q.x)<189)||
-        room.surfaces.some(q=>['rock','sand'].includes(q.kind)&&u>=q.x&&u<=q.x+q.width))continue;
-      poly([u-13,h+4,u+rand()*15-10,h-42-rand()*39,u+14,h+4],p[0],p[2],1);
     }
     c=ctx;
     if(tiles.size>=16)tiles.delete(tiles.keys().next().value);
@@ -457,26 +448,6 @@ const Paint = (() => {
   }
   function seedAt(seed){
     rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-  }
-  function column(x,y,top,w,t){
-    const h=y-top;
-    c.save();
-    c.translate(x,y);
-    c.fillStyle=gradient(c.createLinearGradient(-w*.5,0,w*.5,0),['#98ffeb00','#94ffef35','#89ffe900']);
-    c.fillRect(-w*.5,-h,w,h);
-    for(let i=0;i<Math.max(17,h/25);i++){
-      const dy=(i*157+t*(79+i%4*35))%h,u=sin(i*7.73+dy*.004)*w*.36;
-      c.globalAlpha=.28+.45*sin(PI*dy/h);
-      c.beginPath();c.moveTo(u,-dy);c.quadraticCurveTo(u+8,-dy-36,u-2,-dy-74);
-      shape(null,'#afffe7',i%4===0?2.3:1);
-      if(i%3===0)leaf(u,-dy,14,7,sin(i*73+t*4),'#d4ffab');
-    }
-    c.globalAlpha=.86;
-    for(let v=57;v<h-5;v+=305)for(let j=0;j<2;j++){
-      const b=v+j*14+sin(t*3)*5;
-      poly([-13,-b,0,-b-9,13,-b],null,'#ccffde',3);
-    }
-    c.restore();
   }
   function bud(x,y,t,on){
     c.save();c.translate(x,y);const sw=sin(t*2)*6;
@@ -556,7 +527,8 @@ const Paint = (() => {
       const [index,from,goal]=room.nut,y=room.surfaces[index].y,open=Terrain.has(state,'weight');
       if(!open){
         const [u,h]=room.seal;
-        for(let i=-2;i<=2;i++)root([u+12*i,0,u-120,482,u+i*62,h-154,u+i*14,h+10],42,p[0],p[2]);
+        const top=room.seal[2];
+        for(let i=-2;i<=2;i++)root([u+20*i,top-30,u-70,top+90,u+i*32,h-120,u+i*14,h+10],30,p[0],p[2]);
         poly([u-53,y-155,u+58,y-105,u-46,y-71,u+45,y-35],null,'#ffc675',4);
       }
       ellipse(goal,y-4,91,12,open?'#bdfa99':'#f5b469',0,p[0],3);
@@ -585,11 +557,8 @@ const Paint = (() => {
       if(side==='left'||side==='right'){
         if(side==='right')c.scale(-1,1);
         c.fillStyle=gradient(c.createLinearGradient(0,0,295,0),['#030812','#04091397','#04091300']);
-        c.fillRect(0,-624,295,635);
-        for(let j=0;j<5;j++){
-          root([339+j*21,-661,103,-541,177,-377,-27,-290-j*15],86,p[0],p[1]);
-        }
-        if(lock)for(let i=0;i<5;i++)poly([21+i*19,3,68-i*6,-157,38+i*15,-322],null,p[2],15);
+        c.fillRect(0,-280,295,280);
+        if(lock)for(let i=0;i<5;i++)poly([21+i*19,3,68-i*6,-140,38+i*15,-284],null,p[2],15);
         c.translate(87,-76);c.rotate(PI);
       }else if(side==='up')c.rotate(-PI/2);
       else {
@@ -608,7 +577,6 @@ const Paint = (() => {
     const {cam}=state;
     c.drawImage(scenery,-cam.x/(room.w-1280)*(scenery.width-1280),-cam.y/(room.h-720)*(scenery.height-720));
     c.translate(-cam.x,-cam.y);
-    for(const v of room.vents)column(...v,state.pressTime);
     for(let i=Math.floor(cam.x/size);i*size<cam.x+1280;i++){
       for(let j=Math.floor(cam.y/size);j*size<cam.y+720;j++)ctx.drawImage(tile(i,j),i*size,j*size);
     }
@@ -621,11 +589,22 @@ const Paint = (() => {
     c=l.getContext('2d');c.lineJoin=c.lineCap='round';
     return l;
   }
+  // Vertical outline of the merged rock, with the direction of the open side.
+  function outline(r){
+    r.sides=[];
+    const at=(i,j)=>r.cells[j*r.cols+i],k=World.cell;
+    for(let i=1;i<r.cols;i++)for(let j=0;j<r.rows;){
+      const dir=at(i,j)-at(i-1,j);
+      if(!dir){j++;continue}
+      let u=j;while(u<r.rows&&at(i,u)-at(i-1,u)===dir)u++;
+      r.sides.push({x:i*k,y:j*k,h:(u-j)*k,dir:-dir});j=u;
+    }
+  }
   function prepare(r) {
     room=r;p=palettes[r.zone];
     let seed=r.zone.charCodeAt(0)*97+Number(r.id[1])*71;
     rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-    tiles.clear();
+    tiles.clear();outline(r);
     room={...r,w:1930,h:1030};
     scenery=layer(room.w,room.h);
     backdrop();
@@ -713,7 +692,10 @@ const Paint = (() => {
     }
     for(let a of room.anchors){
       let [x,y]=a,active=target===a&&aim;
-      poly([x,-1,x,y-17],null,'#ffeaab85',2);
+      // Hang the ring from the first rock above it.
+      const k=World.cell;let row=Math.floor(y/k);
+      while(row>0&&!room.cells[row*room.cols+Math.min(room.cols-1,Math.floor(x/k))])row--;
+      poly([x,(row+1)*k,x,y-17],null,'#ffeaab85',2);
       glow(x,y,active?61:36,'#ffcb65');
       ellipse(x,y,17,17,p[0],0,'#ffeaab',2);
       poly([x,y-10,x+7,y,x,y+10,x-7,y],'#ffcf67');

@@ -25,6 +25,7 @@ for(let room of Object.values(world.rooms)){
         const dir=e.x>e.spawn.x?'right':'left';
         m.down(dir);run(91);m.up(dir);
       }else m.down(e.side);
+      if(e.side!=='up'&&e.side!=='down')m.down('dash');
       run(810);
       assert.equal(s.crossed?.to,locked?undefined:e.to,room.id+' to '+e.to+' '+s.player.x+' '+s.player.y);
       if(!locked)tested++;
@@ -34,31 +35,39 @@ for(let room of Object.values(world.rooms)){
 function at(id,i,offset){
   const r=world.rooms[id];return visit(r,world.point(r,[i,offset]));
 }
+const find=(id,kind)=>world.rooms[id].surfaces.findIndex(q=>q.kind===kind);
 {
-  const {m,s,run}=at('A1',0,554);
-  assert(s.live.surfaces[1].gone);
-  m.change('bud',0,554,0);run(80);assert(!s.live.surfaces[1].gone);
-  terrain.load(s);assert(!s.live.surfaces[1].gone);
+  const r=world.rooms.A1,i=find('A1','bloom');
+  const {m,s,run}=at('A1',...r.buds[0]);
+  assert(s.live.surfaces[i].gone);
+  m.change('bud',0,554,0);run(80);assert(!s.live.surfaces[i].gone);
+  terrain.load(s);assert(!s.live.surfaces[i].gone);
 }
 {
-  const {m,s,run}=at('B3',1,1350);m.down('left');run(520);assert(terrain.has(s,'weight'));
+  const r=world.rooms.B3,q=r.surfaces[r.nut[0]];
+  const {m,s,run}=at('B3',r.nut[0],r.nut[1]+90-q.x);m.down('left');run(620);assert(terrain.has(s,'weight'));
+}
+for(const id of ['S2','S5']){
+  const i=find(id,'shell');
+  const {m,s,run}=at(id,i);m.down('jump');run(7);m.up('jump');run(10);m.down('sting');run(30);
+  assert(terrain.has(s,'broken',i));assert(s.player.y>world.rooms[id].surfaces[i].y);
 }
 {
-  const {m,s,run}=at('S2',11);m.down('jump');run(7);m.up('jump');run(10);m.down('sting');run(30);
-  assert(terrain.has(s,'broken',11));assert(s.player.y>world.rooms.S2.surfaces[11].y);
+  const i=find('A2','raft');
+  const {s,run}=at('A2',i);run(300);assert(s.player.y<world.rooms.A2.surfaces[i].y-350);
 }
 {
-  const {s,run}=at('A2',4);run(300);assert(s.player.y<world.rooms.A2.surfaces[4].y-500);
-}
-{
-  const {s,run}=at('A3',5);run(90);assert(s.live.surfaces[5].gone);
-  run(320);assert(!s.live.surfaces[5].gone);
+  const i=find('A3','fall');
+  const {s,run}=at('A3',i);run(90);assert(s.live.surfaces[i].gone);
+  run(320);assert(!s.live.surfaces[i].gone);
 }
 for(const r of Object.values(world.rooms)){
   const i=r.surfaces.findIndex(q=>q.kind==='bark');
   if(i<0)continue;
-  const shelf=r.surfaces.findIndex(q=>q.kind==="rock"&&q.x+q.width===r.surfaces[i].x+11);
-  const {s,m,run}=at(r.id,shelf,r.surfaces[shelf].width-100);
-  m.down('right');m.down('dash');run(35);assert(terrain.has(s,'broken',i),r.id);
+  const q=r.surfaces[i],y=q.y+q.depth;
+  const floor=r.surfaces.findIndex(f=>f.y===y&&f.x<q.x-150&&f.x+f.width>q.x-150&&f.kind!=='bark');
+  const {s,m,run}=at(r.id,floor,q.x-150-r.surfaces[floor].x);
+  m.down('right');run(60);assert(s.player.x<q.x,r.id+' seam is open');
+  m.down('dash');run(45);assert(terrain.has(s,'broken',i),r.id);
 }
-console.log(tested,'passage directions, locks, blossoms, counterweight, breakable floors, lifts, crumbling ledges and dash walls passed');
+console.log(tested,'passage directions, locks, blossoms, counterweight, breakable floors, rafts, crumbling ledges and dash walls passed');
