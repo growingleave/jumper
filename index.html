@@ -1,240 +1,76 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jumper</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#050d19">
+  <link rel="icon" href="data:,">
+  <title>뿌리 아래 · 하층 탐험</title>
+  <link rel="stylesheet" href="css/grotto.css">
 </head>
 <body>
-  <div id="game-container">
-    <canvas id="game-canvas" width="1200" height="700"></canvas>
-    <div id="mobile-controls">
-      <button id="btn-left" aria-label="left">◀</button>
-      <button id="btn-jump" aria-label="jump">▲</button>
-      <button id="btn-right" aria-label="right">▶</button>
+  <main id="game" aria-label="뿌리 아래">
+    <canvas width="1280" height="720" aria-label="하층 지하 세계"></canvas>
+    <header>
+      <div class="place">
+        <svg class="seal" viewBox="0 0 68 78" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M34 4C29 17 8 20 8 39Q8 56 34 72Q60 56 60 39C60 20 39 17 34 4Z"/>
+          <path d="M13 51Q0 45 2 28Q0 15 13 12M55 51Q68 45 66 28Q68 15 55 12M21 17Q13 17 8 9M47 17Q55 17 60 9"/>
+          <path d="M34 57Q9 42 24 31L34 39L44 31Q59 42 34 57M27 30Q34 18 41 30M30 26L22 21M38 26L46 21M34 38V57"/>
+          <path fill="currentColor" d="M34 0L38 7L34 14L30 7ZM34 66L37 72L34 77L31 72ZM6 32L11 37L6 42L1 37ZM62 32L67 37L62 42L57 37Z"/>
+        </svg>
+        <div><h1 id="zone"></h1><div id="room"></div></div>
+      </div>
+      <div id="inventory"></div>
+      <nav>
+        <button id="resume" hidden>답사 종료</button>
+        <button id="map" aria-label="하층 지도 M">
+          <svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>
+          지도 <kbd>M</kbd>
+        </button>
+        <button id="help" aria-label="조작법" title="조작법">?</button>
+        <button id="fullscreen" aria-label="전체 화면" title="전체 화면">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+        </button>
+      </nav>
+    </header>
+    <div id="notice" role="status"></div>
+    <div id="prompt"></div>
+    <div id="keys"></div>
+    <div id="pad">
+      <div><button data-key="left">◀</button><button data-key="right">▶</button><button data-key="down">↓</button></div>
+      <div><button data-key="silk">실</button><button data-key="focus">집중</button><button data-key="dash">대시</button>
+        <button data-key="sting">찌르기</button><button data-key="use">입장</button><button data-key="jump">점프</button></div>
     </div>
-  </div>
-  <script src="js/rig-engine.js"></script>
-  <script src="js/motions.js"></script>
-  <script src="js/game.js"></script>
-
-  <style>
-    #rig-editor {
-      max-width: 1200px;
-      margin: 16px auto 0;
-      font-family: 'Segoe UI', Arial, sans-serif;
-      color: #cfd6ff;
-    }
-    #rig-editor-toggle {
-      background: #16213e;
-      color: #cfd6ff;
-      border: 1px solid #3a2249;
-      border-radius: 6px;
-      padding: 8px 14px;
-      cursor: pointer;
-      font-size: 14px;
-    }
-    #rig-editor-panel {
-      margin-top: 10px;
-      background: #16213e;
-      border: 1px solid #3a2249;
-      border-radius: 8px;
-      padding: 14px;
-    }
-    .rig-editor-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-    .rig-editor-row label {
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .rig-editor-main {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-    #rig-preview {
-      background: #0f3460;
-      border-radius: 6px;
-      max-width: 100%;
-    }
-    .rig-editor-controls {
-      flex: 1;
-      min-width: 260px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    #rig-keyframe-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .rig-kf-btn {
-      background: #0f3460;
-      color: #cfd6ff;
-      border: 1px solid #3a2249;
-      border-radius: 4px;
-      padding: 4px 8px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .rig-kf-btn.is-selected {
-      background: #e94560;
-      border-color: #e94560;
-      color: #fff;
-    }
-    .rig-editor-buttons {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .rig-editor-buttons button {
-      background: #0f3460;
-      color: #cfd6ff;
-      border: 1px solid #3a2249;
-      border-radius: 4px;
-      padding: 6px 10px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .rig-editor-buttons button:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-    .rig-editor-controls > label {
-      font-size: 13px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .rig-editor-controls input[type="text"],
-    .rig-editor-controls input[type="number"],
-    .rig-editor-controls select {
-      background: #0f3460;
-      color: #cfd6ff;
-      border: 1px solid #3a2249;
-      border-radius: 4px;
-      padding: 4px 6px;
-      font-size: 13px;
-    }
-    .rig-joint-slider {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-    }
-    .rig-joint-slider input[type="range"] {
-      flex: 1;
-    }
-    .rig-joint-number {
-      width: 68px;
-      background: #0f3460;
-      color: #cfd6ff;
-      border: 1px solid #3a2249;
-      border-radius: 4px;
-      padding: 3px 5px;
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-    .rig-editor-export {
-      margin-top: 14px;
-      border-top: 1px solid #3a2249;
-      padding-top: 12px;
-    }
-    #rig-export {
-      width: 100%;
-      height: 140px;
-      margin-top: 8px;
-      background: #0f3460;
-      color: #cfd6ff;
-      border: 1px solid #3a2249;
-      border-radius: 4px;
-      font-family: 'Consolas', 'Courier New', monospace;
-      font-size: 12px;
-      padding: 8px;
-      box-sizing: border-box;
-      resize: vertical;
-    }
-    .rig-editor-hint {
-      font-size: 12px;
-      color: #8a91c4;
-      margin: 8px 0 0;
-    }
-    #rig-export-status {
-      font-size: 12px;
-      color: #66e0ff;
-      align-self: center;
-    }
-  </style>
-
-  <!--
-    Developer-only tool: authors a character's named motions as a short
-    sequence of keyframe poses (joint angles + timing + easing), previews
-    them, and exports the exact data js/motions.js expects -- copy the
-    export back into that file and the game plays the motion as-is, with
-    no hand-transcribed constants. Not part of the shipped game UI.
-  -->
-  <section id="rig-editor" aria-label="캐릭터 동작 에디터">
-    <button id="rig-editor-toggle" type="button">🛠 리그 에디터 열기</button>
-    <div id="rig-editor-panel" hidden>
-      <div class="rig-editor-row">
-        <label>캐릭터 <select id="rig-character"></select></label>
-        <label>동작 <select id="rig-motion"></select></label>
-        <button id="rig-motion-new" type="button">+ 새 동작</button>
-      </div>
-
-      <div class="rig-editor-main">
-        <canvas id="rig-preview" width="480" height="480"></canvas>
-
-        <div class="rig-editor-controls">
-          <div id="rig-keyframe-strip"></div>
-          <div class="rig-editor-buttons">
-            <button id="rig-kf-add" type="button">+ 키프레임</button>
-            <button id="rig-kf-delete" type="button">삭제</button>
-            <button id="rig-kf-up" type="button">↑ 순서</button>
-            <button id="rig-kf-down" type="button">↓ 순서</button>
-            <button id="rig-kf-reset" type="button">↺ 초기화</button>
-            <button id="rig-play" type="button">▶ 재생</button>
-          </div>
-
-          <label>라벨 <input id="rig-kf-label" type="text" /></label>
-          <label>지속시간(ms) <input id="rig-kf-duration" type="number" min="0" step="10" /></label>
-          <label>이징
-            <select id="rig-kf-easing">
-              <option value="linear">linear</option>
-              <option value="easeOutCubic">easeOutCubic</option>
-              <option value="easeInCubic">easeInCubic</option>
-              <option value="easeInOutCubic">easeInOutCubic</option>
-            </select>
-          </label>
-          <label>이벤트 태그 <input id="rig-kf-event" type="text" placeholder="예: impact" /></label>
-
-          <div id="rig-joint-sliders"></div>
-
-          <label>쿨다운(ms) <input id="rig-cooldown" type="number" min="0" step="50" /></label>
-        </div>
-      </div>
-
-      <div class="rig-editor-export">
-        <div class="rig-editor-buttons">
-          <button id="rig-save-file" type="button">💾 js/motions.js에 저장</button>
-          <button id="rig-export-copy" type="button">코드 복사 (현재 동작만)</button>
-          <span id="rig-export-status"></span>
-        </div>
-        <textarea id="rig-export" readonly></textarea>
-        <p class="rig-editor-hint">"저장"은 처음 누를 때 <code>js/motions.js</code> 파일을 한 번 선택하면(권한 허용) 이후로는 바로 덮어씁니다. 이 기능은 Chrome/Edge에서만 되고, 다른 브라우저에서는 자동으로 파일 다운로드로 대체돼요 -- 그때는 받은 파일을 <code>js/motions.js</code>에 직접 덮어써주세요.</p>
-      </div>
-    </div>
-  </section>
-
-  <script src="js/rig-editor.js"></script>
+    <dialog id="guide">
+      <div class="modalHead"><h2>조작법</h2><button class="close" aria-label="닫기">×</button></div>
+      <dl>
+        <dt>← → / A D</dt><dd>이동</dd>
+        <dt>Space / Z</dt><dd>짧게 눌러 점프 · 길게 누르면 차지 점프</dd>
+        <dt>↓ / S</dt><dd>나뭇가지와 버섯 아래로 내려가기</dd>
+        <dt>↑ / W / Enter</dt><dd>문 통과 · 사라진 곤충의 능력 계승</dd>
+        <dt>X</dt><dd>공중에서 하단 찌르기 · 붉은 갓에서 반동</dd>
+        <dt>Shift</dt><dd>공중 또는 지상 대시</dd>
+        <dt>C</dt><dd>누르는 동안 집중해 주변 시간 늦추기</dd>
+        <dt>V</dt><dd>누른 채 방향을 골라 놓으면 실 발사</dd>
+        <dt>R</dt><dd>방 입구로 즉시 복귀</dd>
+        <dt>M / Esc</dt><dd>지도 열기 · 창 닫기</dd>
+      </dl>
+      <p>금빛 문 앞에서 ↑를 눌러 옆방으로 이동해. 지도에서 방을 선택하면 능력을 모두 갖춘 상태로 답사할 수 있어. 답사를 마치면 원래 탐험으로 돌아와.</p>
+      <div class="actions"><button id="respawn">방 입구로</button><button id="reset">처음부터</button></div>
+    </dialog>
+    <dialog id="atlas">
+      <div class="modalHead"><h2>하층 지도</h2><span id="stats"></span><button class="close" aria-label="닫기">×</button></div>
+      <div id="chart"></div>
+      <div class="foot"><span id="inspect">방을 선택해 답사하기</span>
+        <span><i>◆</i> 능력　<b>♢</b> 이슬　<em>◎</em> 보스 터</span>
+        <a href="docs/metroidvania/lower-rooms.svg" target="_blank" rel="noopener">크게 보기 ↗</a></div>
+    </dialog>
+  </main>
+  <script src="js/world.js"></script>
+  <script src="js/movement.js"></script>
+  <script src="js/grotto.js"></script>
+  <script src="js/atlas.js"></script>
+  <script src="js/explore.js"></script>
 </body>
 </html>
