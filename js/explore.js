@@ -138,6 +138,14 @@ const Expedition=(()=>{
     else if(room.buds.length&&!Terrain.active(s)&&room.surfaces.some(v=>v.kind==='bloom'&&Math.abs(a.x-v.x)<230&&Math.abs(v.y-a.y)<220)){
       hint='주변의 꽃망울을 피워 보자';
     }
+    if(!hint){
+      const hazard=s.live.hazards.find(h=>Hazards.inside(h,a,100)&&!h.torn);
+      if(q?.kind==='root')hint='뿌리가 휘어지기 전에 점프';
+      else if(hazard?.variant==='dash')hint='점프 후 공중 대시';
+      else if(hazard?.kind==='web')hint='거미줄 · 점프나 대시로 찢기';
+      else if(hazard?.kind==='sand')hint='흐르는 모래 · 뛰어 건너기';
+      else if(hazard?.kind==='gust'&&hazard.warning)hint=hazard.variant>0?'돌풍  →':'←  돌풍';
+    }
     if(hint!==previousPrompt){
       $('prompt').textContent=hint;previousPrompt=hint;
     }

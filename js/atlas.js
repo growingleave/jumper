@@ -17,7 +17,7 @@ const Atlas = (() => {
       out+=text(20,61,'뿌리 아래   /   하층 상세도',45,'#fff1ca');
       out+=text(2533,58,'44개 방    ·    ◆  능력 계승      ♢  이슬      ◎  보스 터      ●  출구      ▣  통과 조건',27,'#d2dfed','end');
       out+=text(24,118,'흰 표시는 이웃 방으로 통하는 길이다.   05 하부에서 06을 돌아 05 상부로 올라간다.',25,'#acc1cf');
-      out+=text(2533,118,'밝은 선은 바닥   /   짙은 면은 암반   /   민트색 화살표는 기류   /   금색 고리는 실 고리',25,'#acc1cf','end');
+      out+=text(2533,118,'밝은 선은 바닥   /   붉은 빗살은 가시밭   /   민트색 화살표는 기류   /   금색 고리는 실 고리',25,'#acc1cf','end');
     }
     out+='<g transform="translate(0 '+top+')">';
     for(let r of Object.values(rooms)){
@@ -53,6 +53,13 @@ const Atlas = (() => {
       if(r.vent){
         const x=tx(r.vent.x),y=ty(r.vent.top);
         out+=path('M'+x+' '+ty(r.vent.y)+'V'+y+'m-6 6l6 -6 6 6','none','#77ffde',3);
+      }
+      for(const h of r.hazards){
+        if(h.kind!=='thorn')continue;
+        const l=tx(h.x),right=tx(h.x+h.w),y=ty(h.y);
+        let teeth='M'+l+' '+y;
+        for(let i=l;i<right;i+=5)teeth+='l2 -6 3 6';
+        out+=path(teeth,'#ff675d','#ff9482',1.3);
       }
       for(let a of r.anchors)out+=circle(tx(a[0]),ty(a[1]),6,'#252743','#ffe496');
       for(let a of r.presses)out+=path('M'+tx(a[0])+' '+(ty(a[1])-9)+'l-8 -16h16Z','#ff896e');

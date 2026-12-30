@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const root=resolve(__dirname,'..');
 const read=file=>fs.readFileSync(resolve(root,file),'utf8');
 const write=(file,data)=>fs.writeFileSync(resolve(root,'docs/metroidvania',file),data);
-const {world,atlas,terrain}=vm.runInThisContext(read('js/world.js')+'\n'+read('js/terrain.js')+'\n'+read('js/atlas.js')+
+const {world,atlas,terrain}=vm.runInThisContext(read('js/hazards.js')+'\n'+read('js/world.js')+'\n'+read('js/terrain.js')+'\n'+read('js/atlas.js')+
   '\n;({world:World,atlas:Atlas,terrain:Terrain})');
 write('lower-rooms.svg',atlas.layout());
 let html=read('index.html').replace(/\?v=\d+(?=")/g,'')

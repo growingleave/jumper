@@ -14,6 +14,7 @@ const Terrain=(()=>{
     const r=World.rooms[s.id];
     s.changes??=new Set();
     s.live={nut:r.nut?.[has(s,'weight')?2:1],falls:{},opening:active(s)?1:0,
+      hazards:r.hazards.map(h=>({...h})),
       surfaces:r.surfaces.map(q=>({...q,prevX:q.x,prevY:q.y})),bursts:[]};
     update(s,0);
   }
@@ -23,6 +24,15 @@ const Terrain=(()=>{
     for(let i=0;i<live.surfaces.length;i++){
       const q=live.surfaces[i];
       switch(q.kind){
+        case 'root': {
+          q.prevY=q.y;
+          // The tip bows under load. Focus gives more time to jump off.
+          const load=s.player?.floor===i,elapsed=dt*(s.slow?.16:1);
+          q.load=load?(q.load||0)+elapsed:0;
+          const sag=load?Math.min(136,50+q.load*40):0;
+          q.y+=(r.surfaces[i].y+sag-q.y)*(1-Math.exp(-elapsed*5));
+          break;
+        }
         case 'raft': {
           q.prevX=q.x;q.prevY=q.y;
           const ratio=.5-.5*Math.cos(s.pressTime*Math.PI*2/q.period);
@@ -41,6 +51,7 @@ const Terrain=(()=>{
         case 'glow':q.gone=!s.skills.has('light');break;
       }
     }
+    Hazards.update(s,dt);
     while(live.bursts.length&&s.t-live.bursts[0].t>1)live.bursts.shift();
   }
   function passage(r,a){
@@ -55,7 +66,7 @@ const Terrain=(()=>{
     return v&&Math.abs(a.x-v.x)<108&&a.y<=v.y+1&&a.y>v.top;
   }
   function label(r){
-    let result=[];
+    const result=[...new Set(r.hazards.map(h=>Hazards.names[h.kind]))];
     const any=kind=>r.surfaces.some(q=>q.kind===kind);
     if(r.vent)result.push('상승 기류');
     if(r.buds.length)result.push('꽃다리');
@@ -65,7 +76,7 @@ const Terrain=(()=>{
     if(any('raft'))result.push('움직이는 꼬투리');
     if(any('cap'))result.push('버섯 반동');
     if(any('glow'))result.push('빛나는 광맥');
-    if(any('sand'))result.push('흐르는 모래');
+    if(any('root'))result.push(Hazards.names.root);
     if(any('fall'))result.push('부서지는 가지');
     if(r.presses.length)result.push('압착 뿌리');
     if(r.anchors.length)result.push('실 고리');

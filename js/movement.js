@@ -84,12 +84,13 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
     if(a.floor>=0){
       const support=surfaces[a.floor];
       if(support.gone){a.floor=-1;a.charge=0}
-      else if(support.kind==='raft'){
+      else if(support.kind==='raft'||support.kind==='root'){
         a.x+=support.x-support.prevX;a.y+=support.y-support.prevY;
       }
     }
     if(a.lift&&(a.rope||a.dash||a.sting))a.lift=false;
     if(a.rope){
+      Hazards.horizontal(s,a,0);
       const [x,y]=a.rope, dx=x-a.x,dy=y-a.y,dist=Math.hypot(dx,dy),mult=1350*dt;
       const nextX=a.x+dx*Math.min(1,mult/(dist||1)),nextY=a.y+dy*Math.min(1,mult/(dist||1));
       if(surfaces.some(q=>!q.gone&&solid(q)&&nextX>q.x&&nextX<q.x+q.width&&
@@ -111,7 +112,7 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
       if(a.charge>=.34||!pressed('jump'))jump(a);
     }
     if(dir&&!a.dash)a.dir=dir;
-    a.vx=a.dash?a.dir*1310:dir*435+(surfaces[a.floor]?.drift||0);
+    a.vx=Hazards.horizontal(s,a,a.dash?a.dir*1310:dir*435);
     const prevX=a.x;
     a.x=clamp(a.x+a.vx*dt,14,room.w-14);
     // Hit the sides of rock and the undersides of overhangs, even during a dash.
@@ -154,8 +155,8 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
       if(q.depth&&a.vy<0&&prevY-45>=q.y+q.depth-.1&&a.y-45<=q.y+q.depth){
         a.y=q.y+q.depth+45;a.vy=0;continue;
       }
-      const wasOnRaft=q.kind==='raft'&&i===a.floor;
-      if(a.vy<0||prevY>(wasOnRaft?q.y:q.prevY)+.1||a.y<q.y)continue;
+      const riding=(q.kind==='raft'||q.kind==='root')&&i===a.floor;
+      if(a.vy<0||prevY>(riding?q.y:q.prevY)+.1||a.y<q.y)continue;
       if(a.sting&&q.kind==='shell'){
         change('broken',i,a.x,q.y);q.gone=true;continue
       }
@@ -169,8 +170,12 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
         a.vy=-1310;floor=-1;a.coyote=0;
       }else {
         a.coyote=.102;
-        if(floor!==a.floor&&!['fall','raft','shell','sand'].includes(q.kind)&&!room.presses.some(([x])=>Math.abs(x-a.x)<132)){
-          s.safe={index:floor,x:clamp(a.x,q.x+28,q.x+q.width-28),y:q.y};
+        // Follow a long gallery up to a hazard, but never save on a moving
+        // platform or in the path of the next strike.
+        if(!['fall','raft','shell','root'].includes(q.kind)&&
+           (floor!==a.floor||Math.abs(a.x-s.safe.x)>40)&&Hazards.safe(s,a)){
+          const inset=Math.min(28,q.width/2);
+          s.safe={index:floor,x:clamp(a.x,q.x+inset,q.x+q.width-inset),y:q.y};
         }
       }
       a.sting=false;
@@ -201,6 +206,13 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
     Terrain.update(s,dt);
     if(s.aim)s.target=aim();
     move(s.aim?dt*.16:dt);
+    const hazard=Hazards.hit(s,s.player);
+    if(hazard){
+      const {x,y}=s.player;
+      s.live.bursts.push({x,y:y-16,t:s.t});
+      place(s.safe);held.clear();
+      notify(hazard.kind==='thorn'?'가시를 뛰어넘어 보자':Hazards.names[hazard.kind]+' · 흔들림이 멎으면 건너자',1.15);
+    }
 
   }
   function cancelInput(){

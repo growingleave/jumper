@@ -57,11 +57,11 @@ const World = (() => {
 
   // S. Terraces step down into the pit. A crust closes the way to the drain.
   plan('S1','모래 배수로',[1,15,7,2],'ㄱ',[[116,166],[116,166],[0,166]],[151,131],
-    {sand:1,fall:1,at:{B2:0},ports:{S2:40},
+    {fall:1,at:{B2:0},ports:{S2:40},
      ribs:[[2,76,-4],[2,99,4]]});
   plan('S2','기운 모래탑',[4,11,4,4],'계단',[[0,77],[0,77],[0,126],[62,126],[44,126],[35,105]],[55,30,82,109,79],
     {wells:{1:'shell'},at:{B3:2},ports:{S1:22,S3:53}});
-  room('S3','깔때기 바닥',[4,9,4,2],3,5,{boss:'개미귀신',tall:16,void:.46,sand:1,fall:1});
+  room('S3','깔때기 바닥',[4,9,4,2],3,5,{boss:'개미귀신',tall:16,void:.46,fall:1});
   plan('S4','묻힌 날개',[0,9,4,2],'ㄱ',[[0,72],[0,104]],[49],
     {gift:['sting',0,0.22],ports:{S5:17},at:{S3:1}});
   plan('S5','사금 웅덩이',[0,11,4,2],'ㄷ',[[0,114],[0,61],[0,61],[0,114]],[18,44,18],
@@ -435,12 +435,6 @@ const World = (() => {
       }
       for(const key of runs)if(!open.has(key))open.set(key,i);
     }
-    if(spec.sand)for(const s of surfaces){
-      if(s.kind==='rock'&&s.width>=5*C&&s.y>=(y[0]-3)*C&&
-        !paths.some(p=>p.mark[0]*C>=s.x&&p.mark[0]*C<=s.x+s.width&&p.mark[1]*C===s.y)){
-        s.kind='sand';s.drift=s.x+s.width/2<W*C/2?90:-90;
-      }
-    }
     surfaces.push(...extra);
     const r={id:spec.id,zone,name:spec.name,grid:spec.grid,w:W*C,h:H*C,surfaces,paths,anchors,presses,
       buds:[],cells,cols:W,rows:H,floors:y.map(v=>v*C)};
@@ -485,7 +479,7 @@ const World = (() => {
       if(!quiet.length)return null;
       r.dew=[pick(quiet)[1]];
     }
-    return r;
+    return Hazards.build(r,C)?r:null;
   }
   function point(r,mark){
     let [index,offset]=mark,s=r.surfaces[index];

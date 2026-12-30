@@ -3,7 +3,7 @@
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const load=name=>readFileSync(resolve(__dirname,'../js/'+name+'.js'),'utf8');
-const game=require('node:vm').runInThisContext(['world','terrain','movement','atlas'].map(load).join('\n')+
+const game=require('node:vm').runInThisContext(['hazards','world','terrain','movement','atlas'].map(load).join('\n')+
   '\n;({world:World,make:createMovement,atlas:Atlas,terrain:Terrain})');
 const {world,make,terrain}=game;
 const order=['sting','dash','focus','silk','light'];
