@@ -58,11 +58,38 @@ for(const r of all){
     const row=(y/C-3)*r.cols;
     assert(r.cells.slice(row,row+l/C).every(Boolean)&&r.cells.slice(row+h/C,row+r.cols).every(Boolean),r.id+' wall breached');
     if(!k)continue;
-    // A solid partition with a single opening forces a turn inside this room.
-    const mid=spec.throats[k-1],half=spec.wind===k?11:8;
-    const cut=(y/C+1)*r.cols;
-    for(let i=0;i<r.cols;i++)assert.equal(r.cells[cut+i],Number(i<mid-half||i>=mid+half),r.id+' partition '+k);
+    // Validate every passage through the rock, including the central island
+    // of a wide opening. A single-route room still has exactly one cut.
+    const mid=spec.throats[k-1],cut=(y/C+1)*r.cols;
+    const openings=r.openings[k],forks=(spec.forks||[]).filter(([floor])=>floor===k);
+    assert.equal(openings.length,forks.length+1);
+    assert.equal((openings[0].left+openings[0].right)/2,mid*C);
+    for(let i=0;i<r.cols;i++){
+      const x=(i+.5)*C,inside=openings.filter(o=>o.left<x&&x<o.right);
+      assert(inside.length<=1,r.id+' overlapping openings');
+      const o=inside[0],island=o?.style==='vault'&&Math.abs((o.left+o.right)/2-x)<4*C;
+      assert.equal(r.cells[cut+i],Number(!o||island),r.id+' partition '+k+' column '+i);
+    }
     if(k>1)assert(Math.abs(mid-spec.throats[k-2])>=18,r.id+' straight shaft');
+  }
+  if(spec.forks){
+    assert(r.openings.filter(row=>row.length>1).length>=3,r.id+' too few choices');
+    for(const [k,row] of r.openings.entries())for(const {left,right} of row){
+      for(const [l,,h] of [r.bands[k-1],r.bands[k]]){
+        assert(left>=l+6*C&&right<=h-6*C,r.id+' shaft clipped by a side wall');
+      }
+    }
+    for(const q of r.surfaces){
+      if(solid(q))continue;
+      for(let col=Math.ceil(q.x/C);col<(q.x+q.width)/C;col++){
+        const row=Math.floor(q.y/C)-1;
+        assert(!r.cells[row*r.cols+col],r.id+' obstructed '+q.kind+' at '+col+','+row);
+      }
+    }
+    for(const [floor,col] of spec.piers||[]){
+      const j=r.floors[floor]/C;
+      for(let i=j-7;i<j;i++)assert(r.cells[i*r.cols+col],r.id+' broken pier');
+    }
   }
   for(const p of r.paths){
     const [l,,right]=r.bands[p.k];

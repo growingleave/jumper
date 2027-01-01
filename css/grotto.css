@@ -36,9 +36,15 @@ dt{color:#f7d298}dd{margin:0}
 #guide p{border-top:1px solid #a2c9bf33;padding-top:1em;color:#a7c7c6;line-height:1.8}
 .actions{justify-content:flex-end;gap:1em}.actions button{min-height:32px;font-size:1em;padding:0 1em}
 #atlas{padding:1.1cqw 1.8cqw;width:min(97vw,151dvh);height:auto;overflow:auto;font-size:1.06cqw}
+#detail{padding:0 1.2em;margin-left:auto;min-height:28px}
+#detail[aria-pressed=true]{border-color:#83dbce;color:#bafbef}
+#atlas .close{margin-left:0}
+#chart.local{min-width:0}
+#chart.local svg{background:#070f1c;border-radius:10px}
 #chart svg{display:block;width:100%;margin:.56cqw 0}
 #stats,.foot{color:#b4c6cf}.foot{justify-content:space-between;gap:.7em}
 #inspect{min-width:37%}
+#inspect.position::before{content:"";display:inline-block;vertical-align:middle;width:.68em;height:.68em;margin:0 .6em .15em .1em;background:#ff6559;border:1px solid #fff5d7;border-radius:50%;box-shadow:0 0 0 .24em #ff715f30}
 i,b,em{font-style:normal;color:#ffe190}b{color:#96eafa}em{color:#ffa091}
 #chart g[role=button]{cursor:pointer;outline:none}
 #chart g[role=button]:hover .tile,#chart g[role=button]:focus .tile{stroke:white;stroke-width:5;fill-opacity:.48}

@@ -7,6 +7,11 @@ const Atlas = (() => {
   const text=(x,y,content,size,color='#e6eff4',align='start')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" text-anchor="'+align+'">'+content+'</text>';
   const path=(d,color,stroke='none',width=1)=>'<path d="'+d+'" fill="'+color+'" stroke="'+stroke+'" stroke-width="'+width+'"/>';
   const circle=(x,y,r,fill,stroke='none')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="3"/>';
+  function outline(r,tx,ty){
+    const left=r.bands.map(([a,t,,b])=>[tx(a),ty(b),tx(a),ty(t)]);
+    const right=r.bands.map(([,t,a,b])=>[tx(a),ty(t),tx(a),ty(b)]).reverse();
+    return 'M'+left.concat(right).flat().join(' ')+'Z';
+  }
   function layout(state) {
     const print=!state;
     const top=print?170:0;
@@ -26,14 +31,11 @@ const Atlas = (() => {
       const visited=state?.seen.has(r.id);
       const tx=v=>Math.round(10+v/r.w*(w-20)),ty=v=>Math.round(40+v/r.h*(h-47));
       out+='<g transform="translate('+x+' '+y+')" '+(print?'':'role="button" tabindex="0" data-id="'+r.id+'" aria-label="'+r.name+' 답사"')+'>';
-      // Trace the left wall upwards and the right wall downwards.
-      const left=r.bands.map(([a,t,,b])=>[tx(a),ty(b),tx(a),ty(t)]);
-      const right=r.bands.map(([,t,a,b])=>[tx(a),ty(t),tx(a),ty(b)]).reverse();
-      const outline='M'+left.concat(right).flat().join(' ')+'Z';
+      const boundary=outline(r,tx,ty);
       const clip='room-'+r.id;
       out+=box(2,2,w-4,h-4,'transparent');
-      out+='<clipPath id="'+clip+'">'+path(outline,'white')+'</clipPath>';
-      out+='<path class="tile" d="'+outline+'" stroke="'+(here?'#fff3ad':color)+'" stroke-width="'+(here?5:2)+'" fill="'+color+'" fill-opacity="'+(here?.46:visited?.28:.14)+'"/>';
+      out+='<clipPath id="'+clip+'">'+path(boundary,'white')+'</clipPath>';
+      out+='<path class="tile" d="'+boundary+'" stroke="'+(here?'#fff3ad':color)+'" stroke-width="'+(here?5:2)+'" fill="'+color+'" fill-opacity="'+(here?.46:visited?.28:.14)+'"/>';
       out+=text(14,35,r.id,22,color);
       out+=text(57,35,r.name,22,here?'#fff7a3':'#f2f6fd');
       if(here)out+=circle(w-19,23,8,'#ffeb8b','#fff');
@@ -110,5 +112,76 @@ const Atlas = (() => {
     }
     return out+'</svg>';
   }
-  return {layout};
+  // Draw the current chamber at one scale so a slim shaft and a broad
+  // gallery stay distinguishable. Use the actual moving and broken surfaces.
+  function chamber(state){
+    const r=rooms[state.id],color=zones[r.zone][1];
+    const scale=Math.min(942/r.w,514/r.h);
+    const X=x=>600+(x-r.w/2)*scale,Y=y=>306+(y-r.h/2)*scale;
+    let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" role="img" aria-label="'+r.name+' 내부 지도">';
+    const walls=[],tops=[],ledges=[];
+    for(const [i,q] of state.live.surfaces.entries()){
+      if(q.gone)continue;
+      const x=X(q.x),y=Y(q.y),w=q.width*scale;
+      if(q.kind==='rock'||q.kind==='slab'){
+        walls.push('M'+x+' '+y+'h'+w+'V'+Y(q.y+(q.depth||r.h-q.y))+'h'+(-w)+'Z');
+        if(q.y)tops.push('M'+x+' '+y+'h'+w);
+        continue;
+      }
+      if(q.kind==='raft'){
+        const start=r.surfaces[i],cx=X(start.x)+w/2;
+        ledges.push('<path d="M'+cx+' '+Y(start.y)+'v'+start.dy*scale+'" stroke="#fce4a4" stroke-dasharray="4 4" stroke-width="2"/>');
+      }
+      const tint={cap:'#ff918e',raft:'#ffdb8b',bark:'#f59560',shell:'#f59560',fall:'#d69e7a',root:'#daba99'}[q.kind]||color;
+      ledges.push(box(x,y-1,w,q.depth?q.depth*scale:4,tint,'rx="2"'));
+    }
+    const boundary=outline(r,X,Y);
+    out+='<clipPath id="chamber-outline">'+path(boundary,'white')+'</clipPath>';
+    out+=path(boundary,'#101e2e',color,1).replace('/>',' stroke-opacity=".48"/>');
+    out+='<g clip-path="url(#chamber-outline)">';
+    out+=path(walls.join(''),color).replace('/>',' opacity=".24"/>');
+    out+=path(tops.join(''),'none',color,2.5)+ledges.join('')+'</g>';
+    for(const h of state.live.hazards){
+      if(h.torn)continue;
+      const x=X(h.x),w=h.w*scale,y=Y(h.y);
+      if(h.kind==='thorn'){
+        const n=Math.ceil(w/9),dx=w/n/2;
+        out+=path('M'+x+' '+y+('l'+dx+' -9 '+dx+' 9').repeat(n)+'Z','#ff706c');
+      }else if(h.kind==='gust'||h.kind==='sand'){
+        out+=text(x+w/2,y-6,h.variant>0?'→ →':'← ←',17,'#f4d895','middle');
+      }else{
+        out+=box(x,Y(h.top),w,y-Y(h.top),h.kind==='web'?'#bbb0ff':'#ff8166','opacity=".25"');
+      }
+    }
+    for(const [x,y] of r.presses)out+=path('M'+X(x)+' '+(Y(y)-20)+'l-7 -14h14Z','#ff896e');
+    if(r.vent)out+=path('M'+X(r.vent.x)+' '+Y(r.vent.y)+'V'+Y(r.vent.top)+'m-6 6l6 -6 6 6','none','#77ffde',3);
+    for(const [x,y] of r.anchors)out+=circle(X(x),Y(y),5,'#202343','#ffda80');
+    for(const d of r.paths){
+      const locked=Terrain.closed(state,d),tint=locked?'#ffcc8c':'#d1faee';
+      const side=d.side,dx=side==='left'?-1:side==='right'?1:0,dy=side==='up'?-1:side==='down'?1:0;
+      const x=X(d.x),y=Y(d.y)-(dx?12:0);
+      out+=circle(x,y,5,tint);
+      const label=rooms[d.to].name;
+      out+=text(x+dx*13,y+dy*25+5,label,Math.min(16,110/label.length),tint,dx<0?'end':dx>0?'start':'middle');
+      if(locked)out+=text(x+dx*49,y+(dy?dy*44:24)+4,lockNames[d.need]+' 필요',13,'#ffb064','middle');
+    }
+    const gem=(mark,tint)=>{
+      const pos=point(r,mark);
+      return path('M'+X(pos.x)+' '+(Y(pos.y)-4)+'l-7 -10 7 -10 7 10Z',tint,'#071727',2);
+    };
+    if(r.dew&&!state.dew.has(r.id))out+=gem(r.dew,'#82edee');
+    if(r.gift&&!state.skills.has(r.gift[0]))out+=gem(r.gift.slice(1),'#ffe19a');
+    if(r.exit)out+=gem(r.exit.slice(1),'#b0ffb6');
+    for(const [i,bud] of r.buds.entries())if(!Terrain.has(state,'bud',i))out+=gem(bud,'#ff9c73');
+    if(r.nut&&!Terrain.has(state,'weight')){
+      const [x,y,top]=r.seal;
+      out+=path('M'+X(x)+' '+Y(y)+'V'+Y(top),'none','#f59658',6);
+      out+=circle(X(state.live.nut),Y(y-62),8,'#ffce75');
+    }
+    const x=X(state.player.x),y=Y(state.player.y)-9;
+    out+=circle(x,y,17,'#ff715f55')+circle(x,y,7,'#ff6559','#fff5d7');
+    return out+'</svg>';
+  }
+
+  return {layout,chamber};
 })();

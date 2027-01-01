@@ -14,6 +14,9 @@ const Paint = (() => {
     E:['#141526','#393042','#94534e','#ee9a58','#fff5bc','#e2b568']
   };
   const tau=Math.PI*2, {sin,cos,PI}=Math;
+  // World coordinates stay in 40px blocks. Only the scenery and HUD are
+  // drawn in screen space, so zoom does not change reach or hit boxes.
+  const view={w:1920,h:1080,scale:2/3};
   let c, p, rand, room, scenery, foreground;
   function gradient(g,colors) {
     colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
@@ -519,7 +522,7 @@ const Paint = (() => {
     const t=state.pressTime;
     for(const h of state.live.hazards){
       const {x,y,top,w,kind,warning}=h,m=x+w/2;
-      if(x+w<state.cam.x-70||x>state.cam.x+1350||top>state.cam.y+730||y<state.cam.y)continue;
+      if(x+w<state.cam.x-70||x>state.cam.x+view.w+70||top>state.cam.y+view.h+10||y<state.cam.y)continue;
       if(kind==='thorn'){thornBed(x,y,w);continue}
       if(kind==='web'){if(!h.torn)cobweb(x,top,w,y,t);continue}
       if(kind==='sand'){
@@ -609,7 +612,7 @@ const Paint = (() => {
         c.save();c.setLineDash([6,12]);
         poly([mx,r.y,mx+q.dx,r.y+q.dy],null,p[4]+'83',2);c.restore();
       }
-      if(x+w<cam.x-66||x>cam.x+1346||y>cam.y+815||y+(q.depth||0)<cam.y-130)continue;
+      if(x+w<cam.x-66||x>cam.x+view.w+66||y>cam.y+view.h+95||y+(q.depth||0)<cam.y-130)continue;
       if(kind==='root'){
         bentRoot(q,room.surfaces[i].y);
       }else if(kind==='bloom'){
@@ -728,11 +731,26 @@ const Paint = (() => {
   }
   function scene(ctx,state){
     const {cam}=state;
-    c.drawImage(scenery,-cam.x/(room.w-1280)*(scenery.width-1280),-cam.y/(room.h-720)*(scenery.height-720));
-    c.translate(-cam.x,-cam.y);
+    const {w,h,scale}=view;
+    const pan=(offset,range)=>range>0?Math.min(1,Math.max(0,offset/range)):.5;
+    c.drawImage(scenery,-pan(cam.x,room.w-w)*(scenery.width-1280),-pan(cam.y,room.h-h)*(scenery.height-720));
+    // Snap the tile grid in screen pixels to avoid seams at fractional scale.
+    c.translate(-Math.round(cam.x*scale),-Math.round(cam.y*scale));
+    c.scale(scale,scale);
+    c.fillStyle=p[0];
+    if(room.h<h){
+      c.fillRect(-w,-h,room.w+2*w,h);
+      c.fillRect(-w,room.h,room.w+2*w,h);
+    }
+    if(room.w<w){
+      c.fillRect(-w,0,w,room.h);
+      c.fillRect(room.w,0,w,room.h);
+    }
     if(room.vent)updraft(room.vent,state.t);
-    for(let i=Math.floor(cam.x/size);i*size<cam.x+1280;i++){
-      for(let j=Math.floor(cam.y/size);j*size<cam.y+720;j++)ctx.drawImage(tile(i,j),i*size,j*size);
+    for(let i=Math.max(0,Math.floor(cam.x/size));i*size<Math.min(room.w,cam.x+w);i++){
+      for(let j=Math.max(0,Math.floor(cam.y/size));j*size<Math.min(room.h,cam.y+h);j++){
+        ctx.drawImage(tile(i,j),i*size,j*size);
+      }
     }
     hazards(state);
     liveTerrain(state);
@@ -889,13 +907,13 @@ const Paint = (() => {
     }
     hero(a,t);
     c.restore();
-    motes(t,cam.x,cam.y);
-    c.globalAlpha=1-Math.max(0,Math.min(.85,(a.y-cam.y-563)/100));
+    motes(t,cam.x*view.scale,cam.y*view.scale);
+    c.globalAlpha=1-Math.max(0,Math.min(.85,((a.y-cam.y)*view.scale-525)/95));
     c.drawImage(foreground,0,0);c.globalAlpha=1;
     if(state.slow){
       c.fillStyle=gradient(c.createRadialGradient(640,360,110,640,360,720),['#56bcff00','#4083ed59']);
       c.fillRect(0,0,1280,720)
     }
   }
-  return {prepare,draw};
+  return {prepare,draw,view};
 })();

@@ -28,6 +28,9 @@ const Hazards=(()=>{
     E2:[['gust',2,50,66,1]],
     E4:[['thorn',0,32,38]]
   };
+  function reserve(id,keep){
+    for(const [,k,x,end,variant] of layout[id]||[])if(variant!=='root')keep[k].push([x-3,end+3]);
+  }
   function build(r,C){
     r.hazards=[];
     for(const [kind,k,l,h,variant] of layout[r.id]||[]){
@@ -113,5 +116,5 @@ const Hazards=(()=>{
     return !s.live.hazards.some(h=>inside(h,a,h.kind==='thorn'?44:112))&&
       !World.rooms[s.id].presses.some(([x,y])=>Math.abs(x-a.x)<132&&Math.abs(y-a.y)<320);
   }
-  return {names,build,update,horizontal,inside,hit,safe};
+  return {names,reserve,build,update,horizontal,inside,hit,safe};
 })();

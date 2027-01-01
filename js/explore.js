@@ -3,6 +3,7 @@ const Expedition=(()=>{
   const $=id=>document.getElementById(id);
   const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+  const view=Paint.view;
   const storage='below-roots-v1';
   const s={id:'A1',skills:new Set(),seen:new Set(),dew:new Set(),ends:new Set(),
     cam:{x:0,y:0},t:0,pressTime:0,player:null,aim:false,target:null};
@@ -25,10 +26,18 @@ const Expedition=(()=>{
     for(let k of ['seen','skills','dew','ends','changes'])s[k]=new Set(data?.[k]||[]);
     // Broken walls are stored by surface number, which changed with the new terrain.
     if(data&&data.version!==4)for(const c of s.changes)if(c.includes(':broken'))s.changes.delete(c);
+    // S2's one breakable floor moved when the second tower was excavated.
+    if(data?.version===4&&s.changes.delete('S2:broken71')){
+      const i=rooms.S2.surfaces.findIndex(q=>q.kind==='shell');
+      s.changes.add(Terrain.key(rooms.S2,'broken',i));
+    }
     if(!rooms[data?.id]||!data.start)enter('A1',point(rooms.A1,rooms.A1.start));
     else {
       const r=rooms[data.id];
-      const entry=data.version===4&&validSpawn(r,data.start)?data.start:r.start?point(r,r.start):r.paths[0].spawn;
+      // A redesigned room can keep the same doorway at a new surface index.
+      const door=r.paths.find(p=>p.spawn.x===data.start.x&&p.spawn.y===data.start.y);
+      const entry=data.version===4&&validSpawn(r,data.start)?data.start:
+        door?.spawn??(r.start?point(r,r.start):r.paths[0].spawn);
       enter(data.id,entry);
     }
   }
@@ -89,9 +98,10 @@ const Expedition=(()=>{
   }
   function camera(k){
     let a=s.player;
-    // Leave space above the hero to plan the next jump in a shaft.
-    s.cam.x=Math.round(s.cam.x+(clamp(a.x-640,0,room.w-1280)-s.cam.x)*k);
-    s.cam.y=Math.round(s.cam.y+(clamp(a.y-460,0,room.h-720)-s.cam.y)*k);
+    // Keep ledges above and below in view. Centre the short tunnels.
+    const follow=(value,span)=>span<=0?span/2:clamp(value,0,span);
+    s.cam.x+=(follow(a.x-view.w/2,room.w-view.w)-s.cam.x)*k;
+    s.cam.y+=(follow(a.y-view.h*.57,room.h-view.h)-s.cam.y)*k;
   }
   function nearby(){
     const a=s.player;
@@ -150,8 +160,8 @@ const Expedition=(()=>{
       $('prompt').textContent=hint;previousPrompt=hint;
     }
     if(hint){
-      $('prompt').style.left=clamp((x-s.cam.x)/12.8,15,85)+'%';
-      $('prompt').style.top=clamp((y-s.cam.y)/7.2,21,85)+'%';
+      $('prompt').style.left=clamp((x-s.cam.x)*100/view.w,15,85)+'%';
+      $('prompt').style.top=clamp((y-s.cam.y)*100/view.h,21,85)+'%';
     }
   }
   function use(){
@@ -211,12 +221,24 @@ const Expedition=(()=>{
     s.player=data.player;s.live=data.live;s.safe=data.safe;s.pressTime=data.pressTime;camera(1);
     notify('원래 탐험으로 돌아왔어.',1.4);
   }
+  function mapMode(detail){
+    $('map-title').textContent=detail?room.id+'  '+room.name:'하층 지도';
+    $('detail').textContent=detail?'전체 지도':'현재 방 확대';
+    $('detail').setAttribute('aria-pressed',String(detail));
+    $('chart').classList.toggle('local',detail);
+    $('chart').innerHTML=detail?Atlas.chamber(s):Atlas.layout(s);
+    $('stats').textContent=detail?room.shape+'  ·  '+room.floors.length+'층':
+      (saved?'답사 중   ·   ':'')+'방 '+s.seen.size+' / '+Object.keys(rooms).length+'　·　이슬 '+s.dew.size;
+    $('inspect').textContent=detail?'현재 위치　·　'+(room.anchors.length?'금색 고리는 실 발사 지점':'밝은 선은 발판'):'방을 선택해 답사하기';
+    $('inspect').classList.toggle('position',detail);
+    $('legend').innerHTML=detail?'<i>◆</i> 능력　<b>◆</b> 이슬　<em>▲</em> 가시밭':'<i>◆</i> 능력　<b>♢</b> 이슬　<em>◎</em> 보스 터';
+    $('atlas').scrollLeft=0;
+  }
+  $('detail').onclick=()=>mapMode(!$('chart').classList.contains('local'));
   function showMap(){
     if(paused()||transition)return;
     cancelInput();
-    $('stats').textContent=(saved?'답사 중   ·   ':'')+'방 '+s.seen.size+' / '+Object.keys(rooms).length+'　·　이슬 '+s.dew.size;
-    $('chart').innerHTML=Atlas.layout(s);
-    $('inspect').textContent='방을 선택해 답사하기';
+    mapMode(false);
     $('atlas').showModal();
   }
   $('map').onclick=showMap;
