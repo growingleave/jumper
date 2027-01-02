@@ -7,7 +7,7 @@ const Expedition=(()=>{
   const storage='below-roots-v1';
   const s={id:'A1',skills:new Set(),seen:new Set(),dew:new Set(),ends:new Set(),
     cam:{x:0,y:0},t:0,pressTime:0,player:null,aim:false,target:null};
-  let room, start, saved, transition, noticeTime=0, previousPrompt='',resetConfirm=false;
+  let room, start, checkpoint, saved, transition, noticeTime=0, previousPrompt='',resetConfirm=false;
   const keys={KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',ArrowUp:'use',
     KeyW:'use',KeyE:'use',Enter:'use',KeyS:'down',ArrowDown:'down',Space:'jump',KeyZ:'jump',
     KeyX:'sting',ShiftLeft:'dash',ShiftRight:'dash',KeyC:'focus',KeyV:'silk',KeyR:'retry'};
@@ -17,34 +17,43 @@ const Expedition=(()=>{
     $('notice').textContent=str;noticeTime=seconds;
   }
   function snapshot(){
-    return {id:s.id,skills:[...s.skills],seen:[...s.seen],dew:[...s.dew],ends:[...s.ends],changes:[...s.changes],start,version:4};
+    return {id:s.id,skills:[...s.skills],seen:[...s.seen],dew:[...s.dew],ends:[...s.ends],changes:[...s.changes],start,checkpoint,version:5};
   }
   function save(){
     if(!saved)try{localStorage.setItem(storage,JSON.stringify(snapshot()))}catch{}
   }
   function restore(data){
     for(let k of ['seen','skills','dew','ends','changes'])s[k]=new Set(data?.[k]||[]);
-    // Broken walls are stored by surface number, which changed with the new terrain.
-    if(data&&data.version!==4)for(const c of s.changes)if(c.includes(':broken'))s.changes.delete(c);
-    // S2's one breakable floor moved when the second tower was excavated.
-    if(data?.version===4&&s.changes.delete('S2:broken71')){
-      const i=rooms.S2.surfaces.findIndex(q=>q.kind==='shell');
-      s.changes.add(Terrain.key(rooms.S2,'broken',i));
+    // Each older room had only one breakable wall. Rebind it after excavation.
+    if(data&&data.version!==5)for(const key of [...s.changes]){
+      const match=/^(\w+):broken\d+$/.exec(key);
+      if(!match)continue;
+      s.changes.delete(key);
+      const r=rooms[match[1]],i=r?.surfaces.findIndex(q=>q.kind==='shell'||q.kind==='bark');
+      if(i>=0)s.changes.add(Terrain.key(r,'broken',i));
     }
     if(!rooms[data?.id]||!data.start)enter('A1',point(rooms.A1,rooms.A1.start));
     else {
       const r=rooms[data.id];
       // A redesigned room can keep the same doorway at a new surface index.
       const door=r.paths.find(p=>p.spawn.x===data.start.x&&p.spawn.y===data.start.y);
-      const entry=data.version===4&&validSpawn(r,data.start)?data.start:
+      const entry=data.version===5&&validSpawn(r,data.start)?data.start:
         door?.spawn??(r.start?point(r,r.start):r.paths[0].spawn);
-      enter(data.id,entry);
+      const rest=r.sites.find(v=>v.kind==='rest'&&v.i===data.checkpoint);
+      enter(data.id,entry,null,rest);
     }
+  }
+  function lootCount(){
+    return [...s.changes].filter(key=>{
+      const [id,mark]=key.split(':site');
+      return mark!==undefined&&rooms[id]?.sites[mark]&&Terrain.loot(rooms[id].sites[mark]);
+    }).length;
   }
   function hud(){
     $('zone').textContent=zones[room.zone][0];
     $('room').textContent=room.name;
-    $('inventory').textContent=s.dew.size?'♢ '+s.dew.size:'';
+    const found=lootCount();
+    $('inventory').textContent=[s.dew.size?'♢ '+s.dew.size:'',found?'✧ '+found:''].filter(Boolean).join('　');
     $('resume').hidden=!saved;
     const tips=[['← →','이동'],['Space','길게 눌러 차지 점프'],['↑','상호작용']];
     for(let [key,k,name] of [['sting','X','찌르기'],['dash','Shift','대시'],['focus','C','집중'],['silk','V','실 발사']]){
@@ -55,12 +64,13 @@ const Expedition=(()=>{
     if(tips.length>5)tips[1][1]='점프';
     $('keys').innerHTML=tips.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+t+'</span>').join('');
   }
-  function enter(id,spawn,arrival){
+  function enter(id,spawn,arrival,rest){
     s.target=null;s.aim=false;
     room=rooms[id];s.id=id;s.seen.add(id);s.pressTime=0;
     start={x:spawn.x,y:spawn.y,index:spawn.index};
-    s.safe=start;
-    Terrain.load(s);Paint.prepare(room);hud();place(start);
+    checkpoint=rest?.i;
+    s.safe=rest||start;
+    Terrain.load(s);Paint.prepare(room);hud();place(s.safe);
     if(!arrival)cancelInput();
     else {
       let a=s.player;
@@ -114,6 +124,10 @@ const Expedition=(()=>{
       let loc=point(room,room.exit.slice(1));
       if(close(loc))return {...loc,exit:room.exit[0]};
     }
+    for(const site of room.sites){
+      if((Terrain.loot(site)||site.kind==='switch')&&Terrain.found(s,site))continue;
+      if(Math.abs(site.x-a.x)<126&&Math.abs(site.y-a.y)<85)return {...site,site};
+    }
     for(let i=0;i<room.buds.length;i++){
       let loc=point(room,room.buds[i]);
       if(close(loc)&&!Terrain.has(s,'bud',i))return {...loc,bud:i};
@@ -127,7 +141,11 @@ const Expedition=(()=>{
     if(d){
       if(d.gift)hint=action+skills[d.gift][1]+'의 흔적 · '+skills[d.gift][0];
       else if(d.exit)hint=action+d.exit+(s.ends.has(s.id)?'  ✓':'');
-      else hint=action+'꽃 피우기';
+      else if(d.site){
+        const v=d.site;
+        const verb=Terrain.loot(v)?' 줍기':v.kind==='rest'?(checkpoint===v.i?'  ✓':' · 쉬기'):v.kind==='switch'?'':' · 살펴보기';
+        hint=action+v.title+verb;
+      }else hint=action+'꽃 피우기';
       x=d.x;y=d.y-(d.exit?190:123);
     }else if(path){
       if(Terrain.closed(s,path)){
@@ -156,6 +174,12 @@ const Expedition=(()=>{
       else if(hazard?.kind==='sand')hint='흐르는 모래 · 뛰어 건너기';
       else if(hazard?.kind==='gust'&&hazard.warning)hint=hazard.variant>0?'돌풍  →':'←  돌풍';
     }
+    if(!hint){
+      const v=s.live.beasts.find(v=>Math.abs(v.x-a.x)<550&&Math.abs(v.y-a.y)<260);
+      if(v)hint=v.name+'  ·  '+(v.kind==='jaw'?'사냥 관찰':v.warning?'움츠리는 중':v.strike?'위험':'건널 틈');
+      const sign=room.sites.find(v=>v.kind==='sign'&&Math.abs(v.x-a.x)<365&&Math.abs(v.y-a.y)<105);
+      if(sign)hint=sign.note;
+    }
     if(hint!==previousPrompt){
       $('prompt').textContent=hint;previousPrompt=hint;
     }
@@ -172,6 +196,17 @@ const Expedition=(()=>{
     }else if(d.exit){
       s.ends.add(s.id);save();
       notify(d.exit+'에 도달했어.  '+(s.ends.size===2?'두 관문을 모두 찾았어!':'여기까지가 하층의 끝이야.'),4);
+    }else if(d.site){
+      const v=d.site;
+      if(v.kind==='rest'){
+        checkpoint=v.i;s.safe=v;
+      }
+      motion.change(v.kind==='switch'?'switch':'site',v.kind==='switch'?'':v.i,v.x,v.y-64);
+      if(Terrain.loot(v))notify('✧  '+v.title+'  ·  '+v.note,4);
+      else if(v.kind==='rest')notify(v.title+'  ·  이 방에서 R을 누르면 여기로 돌아온다.',3);
+      else if(v.title==='검은 숨결'&&s.skills.has('light'))notify('반딧불이 앞을 밝힌다. 위로 올라가자.');
+      else notify(v.note,4);
+      hud();save();
     }else if(d.bud!==undefined){
       motion.change('bud',d.bud,d.x,d.y-58);
       const count=room.buds.filter((_,i)=>Terrain.has(s,'bud',i)).length;
@@ -183,7 +218,7 @@ const Expedition=(()=>{
   function down(k){
     if(transition&&['use','retry'].includes(k))return;
     if(k==='use')use();
-    else if(k==='retry'){s.safe=start;place(start)}
+    else if(k==='retry'){s.safe=room.sites[checkpoint]||start;place(s.safe)}
     else motion.down(k);
   }
   function collect(){
@@ -227,9 +262,9 @@ const Expedition=(()=>{
     $('detail').setAttribute('aria-pressed',String(detail));
     $('chart').classList.toggle('local',detail);
     $('chart').innerHTML=detail?Atlas.chamber(s):Atlas.layout(s);
-    $('stats').textContent=detail?room.shape+'  ·  '+room.floors.length+'층':
-      (saved?'답사 중   ·   ':'')+'방 '+s.seen.size+' / '+Object.keys(rooms).length+'　·　이슬 '+s.dew.size;
-    $('inspect').textContent=detail?'현재 위치　·　'+(room.anchors.length?'금색 고리는 실 발사 지점':'밝은 선은 발판'):'방을 선택해 답사하기';
+    $('stats').textContent=detail?room.shape+'  ·  '+(room.w/view.w).toFixed(1)+' × '+(room.h/view.h).toFixed(1)+' 화면':
+      (saved?'답사 중   ·   ':'')+'방 '+s.seen.size+' / '+Object.keys(rooms).length+'　·　이슬 '+s.dew.size+'　·　발견 '+lootCount();
+    $('inspect').textContent=detail?'현재 위치　·　✧ 보상　♧ 쉼터　◇ 장치　! 가상 적':'방을 선택해 답사하기　·　✧ 보상방';
     $('inspect').classList.toggle('position',detail);
     $('legend').innerHTML=detail?'<i>◆</i> 능력　<b>◆</b> 이슬　<em>▲</em> 가시밭':'<i>◆</i> 능력　<b>♢</b> 이슬　<em>◎</em> 보스 터';
     $('atlas').scrollLeft=0;
@@ -247,7 +282,7 @@ const Expedition=(()=>{
     if(transition)return;
     cancelInput();resetConfirm=false;$('reset').textContent='처음부터';$('guide').showModal()
   };
-  $('respawn').onclick=()=>{$('guide').close();place(start);s.safe=start};
+  $('respawn').onclick=()=>{$('guide').close();place(start);s.safe=start;checkpoint=undefined;save()};
   $('reset').onclick=()=>{
     if(!resetConfirm){resetConfirm=true;$('reset').textContent='진행을 지우고 다시 시작';return}
     $('guide').close();saved=null;restore(null);

@@ -44,8 +44,16 @@ assert.equal(all.filter(r=>r.boss).length,6);
 // Check the excavated space, not only the map outline.
 const shaped=all.filter(r=>r.bands.some(([x,,right])=>x>0||right<r.w));
 assert(shaped.length>=30);
-assert.deepEqual(all.filter(r=>r.floors.length===1).map(r=>r.id).sort(),['L3','R4','U4']);
+assert.deepEqual(all.filter(r=>r.floors.length===1&&!r.cache).map(r=>r.id).sort(),['L3','R4','U4']);
 assert.equal(all.filter(r=>r.vent).length,4);
+assert.equal(all.length,54);
+assert.equal(all.filter(r=>r.cache).length,10);
+assert.equal(all.filter(r=>r.w>=4*1920&&r.h>=3*1080).length,23);
+for(const r of all.filter(r=>r.cache)){
+  assert.equal(r.paths.length,1);
+  assert.equal(r.sites[0].kind,'cache');
+  assert(!r.beasts.length&&!r.hazards.length);
+}
 const solid=q=>['rock','slab','sand'].includes(q.kind);
 for(const r of all){
   const spec=world.specs[r.id],C=world.cell;
@@ -53,42 +61,40 @@ for(const r of all){
     const [l,t,h,b]=r.bands[k];
     assert(t<y&&y<b);
     const width=r.surfaces.filter(q=>solid(q)&&Math.abs(q.y-y)<=120).reduce((n,q)=>n+q.width,0);
+    if(spec.expanse){
+      // In a cavern a section may be mostly air, a solid core or two
+      // separated galleries. Check each cut and foothold in world space.
+      for(const {left,right} of r.openings[k]){
+        const col=Math.floor((left+right)/(2*C));
+        assert(!r.cells[(y/C-1)*r.cols+col],r.id+' shaft capped at '+k);
+      }
+      continue;
+    }
     assert(width>=(h-l)*.34,r.id+' has no broad floor at '+y);
     if(!spec.bands)continue;
     const row=(y/C-3)*r.cols;
     assert(r.cells.slice(row,row+l/C).every(Boolean)&&r.cells.slice(row+h/C,row+r.cols).every(Boolean),r.id+' wall breached');
     if(!k)continue;
-    // Validate every passage through the rock, including the central island
-    // of a wide opening. A single-route room still has exactly one cut.
+    // A single-route room still has exactly one cut.
     const mid=spec.throats[k-1],cut=(y/C+1)*r.cols;
-    const openings=r.openings[k],forks=(spec.forks||[]).filter(([floor])=>floor===k);
-    assert.equal(openings.length,forks.length+1);
+    const openings=r.openings[k];
+    assert.equal(openings.length,1);
     assert.equal((openings[0].left+openings[0].right)/2,mid*C);
     for(let i=0;i<r.cols;i++){
       const x=(i+.5)*C,inside=openings.filter(o=>o.left<x&&x<o.right);
       assert(inside.length<=1,r.id+' overlapping openings');
-      const o=inside[0],island=o?.style==='vault'&&Math.abs((o.left+o.right)/2-x)<4*C;
-      assert.equal(r.cells[cut+i],Number(!o||island),r.id+' partition '+k+' column '+i);
+      assert.equal(r.cells[cut+i],Number(!inside.length),r.id+' partition '+k+' column '+i);
     }
     if(k>1)assert(Math.abs(mid-spec.throats[k-2])>=18,r.id+' straight shaft');
   }
-  if(spec.forks){
-    assert(r.openings.filter(row=>row.length>1).length>=3,r.id+' too few choices');
-    for(const [k,row] of r.openings.entries())for(const {left,right} of row){
-      for(const [l,,h] of [r.bands[k-1],r.bands[k]]){
-        assert(left>=l+6*C&&right<=h-6*C,r.id+' shaft clipped by a side wall');
-      }
-    }
+  if(spec.expanse){
+    if(!r.cache)assert(r.openings.filter(row=>row.length>1).length>=2,r.id+' too few choices');
     for(const q of r.surfaces){
       if(solid(q))continue;
       for(let col=Math.ceil(q.x/C);col<(q.x+q.width)/C;col++){
         const row=Math.floor(q.y/C)-1;
         assert(!r.cells[row*r.cols+col],r.id+' obstructed '+q.kind+' at '+col+','+row);
       }
-    }
-    for(const [floor,col] of spec.piers||[]){
-      const j=r.floors[floor]/C;
-      for(let i=j-7;i<j;i++)assert(r.cells[i*r.cols+col],r.id+' broken pier');
     }
   }
   for(const p of r.paths){

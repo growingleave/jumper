@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#050d19">
   <link rel="icon" href="data:,">
   <title>뿌리 아래 · 하층 탐험</title>
-  <link rel="stylesheet" href="css/grotto.css?v=7">
+  <link rel="stylesheet" href="css/grotto.css?v=8">
 </head>
 <body>
   <main id="game" aria-label="뿌리 아래">
@@ -49,15 +49,15 @@
         <dt>← → / A D</dt><dd>이동</dd>
         <dt>Space / Z</dt><dd>짧게 점프 · 길게 차지 점프</dd>
         <dt>↓ / S</dt><dd>나뭇가지와 버섯 아래로 내려가기</dd>
-        <dt>↑ / W / Enter</dt><dd>꽃 피우기 · 능력 계승 · 기류 타기</dd>
+        <dt>↑ / W / Enter</dt><dd>조사 · 수집 · 쉼터 · 능력 계승 · 기류 타기</dd>
         <dt>X</dt><dd>공중에서 하단 찌르기 · 붉은 갓에서 반동</dd>
         <dt>Shift</dt><dd>공중 또는 지상 대시</dd>
         <dt>C</dt><dd>누르는 동안 집중해 주변 시간 늦추기</dd>
         <dt>V</dt><dd>누른 채 방향을 골라 놓으면 실 발사</dd>
-        <dt>R</dt><dd>방 입구로 즉시 복귀</dd>
+        <dt>R</dt><dd>현재 방의 쉼터 또는 입구로 복귀</dd>
         <dt>M / Esc</dt><dd>지도 열기 · 창 닫기</dd>
       </dl>
-      <p>길 끝으로 달리거나 틈으로 떨어지면 다음 구역으로 이어져. 막다른 암벽에 닿으면 위아래로 난 틈을 찾아봐. 붉은 가시와 흔들리는 바닥을 조심해. 다치면 가까운 안전 지점에서 다시 시작해. 민트색 잎이 솟는 곳에서는 ↑ 또는 사용으로 기류를 탈 수 있어. 지도를 열고 현재 방을 확대해 갈림길을 확인해 봐. 전체 지도에서 방을 선택하면 능력을 모두 갖춘 상태로 답사할 수 있어. 답사를 마치면 원래 탐험으로 돌아와.</p>
+      <p>✧는 가상 보상이야. 수집 기록만 남고 능력치는 바뀌지 않아. 가상 적은 붉은 예고 뒤 공격해. 전투 없이 피하거나 우회할 수 있어. 붉은 가시와 흔들리는 바닥을 조심해. 다치면 가까운 안전 지점에서 다시 시작해. 민트색 잎에서는 ↑로 기류를 타고, 새싹에서 쉬면 복귀 지점이 돼. 지도를 열고 현재 방을 확대해 갈림길을 확인해 봐. 전체 지도에서 방을 선택하면 능력을 모두 갖춘 상태로 답사할 수 있어. 답사를 마치면 원래 탐험으로 돌아와.</p>
       <div class="actions"><button id="respawn">방 입구로</button><button id="reset">처음부터</button></div>
     </dialog>
     <dialog id="atlas">
@@ -68,12 +68,13 @@
         <a href="docs/metroidvania/lower-rooms.svg" target="_blank" rel="noopener">크게 보기 ↗</a></div>
     </dialog>
   </main>
-  <script src="js/hazards.js?v=7"></script>
-  <script src="js/world.js?v=7"></script>
-  <script src="js/terrain.js?v=7"></script>
-  <script src="js/movement.js?v=7"></script>
-  <script src="js/grotto.js?v=7"></script>
-  <script src="js/atlas.js?v=7"></script>
-  <script src="js/explore.js?v=7"></script>
+  <script src="js/hazards.js?v=8"></script>
+  <script src="js/expanses.js?v=8"></script>
+  <script src="js/world.js?v=8"></script>
+  <script src="js/terrain.js?v=8"></script>
+  <script src="js/movement.js?v=8"></script>
+  <script src="js/grotto.js?v=8"></script>
+  <script src="js/atlas.js?v=8"></script>
+  <script src="js/explore.js?v=8"></script>
 </body>
 </html>

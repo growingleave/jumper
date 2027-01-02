@@ -690,6 +690,11 @@ const Paint = (() => {
       let {x,y,side}=e;
       if(side==='down')y=e.lip;
       if(side==='up')y=113;
+      if(lock&&e.need==='light'){
+        const black=c.createRadialGradient(x,y,48,x,y,460);
+        black.addColorStop(0,'#01010a');black.addColorStop(.55,'#020413ed');black.addColorStop(1,'#04051600');
+        c.fillStyle=black;c.fillRect(x-460,y-460,920,920);
+      }
       c.save();c.translate(x,y);
       if(side==='left'||side==='right'){
         if(side==='right')c.scale(-1,1);
@@ -729,6 +734,142 @@ const Paint = (() => {
     }
     c.restore();
   }
+  // Silhouettes stay behind the footing. A pulsing line shows the exact
+  // danger zone, even for an animal whose body fills most of the tunnel.
+  function animal(v,t){
+    c.save();c.translate(v.x,v.y);
+    const hit=v.extension,wind=v.windup;
+    const rim=v.strike?'#fff3b6':v.warning?'#ff9078':p[3];
+    const dark=p[0],body=vgrad(-210,-22,p[2],p[1],dark);
+    const bob=sin(t*3)*5+wind*19-hit*11;
+    const limb=(a,b,x,y,u,z,w=9)=>{
+      poly([a,b,x,y,u,z],null,dark,w+4);
+      poly([a,b,x,y,u,z],null,p[2],w);
+      poly([x,y,u,z],null,rim,2);
+    };
+    const eye=(x,y)=>{
+      ellipse(x,y,10,12,dark);ellipse(x-1,y,6,7,rim);ellipse(x-3,y-3,2,3,'#fff');
+      if(v.warning)glow(x,y,32,'#ff5a35');
+    };
+    if(v.kind==='shrew'){
+      const x=15+wind*36-hit*115;
+      c.translate(x,bob-15);
+      ellipse(63,-95,103,86,body,-.22,rim,3);
+      ellipse(92,-164,38,46,dark,.25,p[2],6);
+      ellipse(93,-161,23,30,p[1]);
+      poly([-26,-141,-130,-39,-12,-31,70,-65,35,-138],body);
+      ellipse(-126,-38,16,12,dark,0,rim,2);eye(-12,-99);
+      for(let i=-2;i<=2;i++)poly([-93,-42,-140,-53+i*6,-187,-46+i*19],null,p[4]+'b0',1.5);
+    }else if(v.kind==='jaw'){
+      for(let i=-7;i<=7;i++)ellipse(i*21,-9,32,14+6*cos(i),p[2]);
+      for(const d of [-1,1]){
+        c.save();c.scale(d,1);c.rotate(.1+wind*.16-hit*.48);
+        poly([22,-5,95,-12,118,-101,92,-177,72,-196,83,-109,53,-120,67,-73],dark,rim,4);
+        c.restore();
+      }
+    }else if(v.kind==='spider'){
+      const h=-188+119*hit-23*wind+sin(t*2)*6;
+      poly([0,-430,0,h],null,'#fef7ffbd',3);
+      for(const d of [-1,1])for(let i=0;i<4;i++){
+        const z=94+i*24;
+        limb(d*24,h,d*z,h-100+i*38,d*(z+46),Math.min(-2,h+105+i*9),7);
+      }
+      ellipse(0,h-72,66,76,body,0,rim,3);ellipse(0,h,55,47,dark,0,p[2],4);
+      for(const d of [-1,1]){
+        eye(16*d,h+8);ellipse(35*d,h-5,4,6,rim);
+        poly([12*d,h+34,19*d,h+63,27*d,h+36],rim);
+      }
+    }else{
+      const x=wind*26-hit*57+sin(t*2)*10;
+      c.translate(x,bob);
+      for(let i=-1;i<=1;i++){
+        const b=i*41;
+        limb(b,-85,b-39,-118+sin(t*5+i)*7,b-72,-6-bob);
+        limb(b+30,-78,b+63,-115,b+76,-6-bob);
+      }
+      if(v.kind==='grub'){
+        for(let i=6;i>=0;i--){
+          const y=-69-i*3+sin(t*3+i)*10;
+          ellipse(29+i*31,y,45,64-i*2,vgrad(y-58,y+40,p[3],p[2],p[0]),-.24,p[1],5);
+          ellipse(28+i*31,y+2,5,8,p[1]);
+        }
+      }else if(v.kind==='ant'){
+        ellipse(103,-99,78,59,body,-.48,rim,3);ellipse(13,-80,54,43,body,0,rim,3);
+        ellipse(-95,-169,34,64,vgrad(-224,-109,'#ffe39b','#bc7846'),.58,p[1],4);
+        poly([-74,-215,-110,-122],null,'#fff1a780',3);
+      }else{
+        ellipse(42,-116,118,87,body,.12,rim,4);
+        for(let j=0;j<5;j++){
+          const h=208+45*cos(j*4),u=26+j*17;
+          poly([u,-144,u+j*7,-h],null,'#de8169',6);
+          ellipse(u+j*7,-h,14,23,'#fb9264',j*.19,'#ffd397',2);
+        }
+      }
+      ellipse(-67,-81,61,57,body,-.21,rim,3);
+      for(const d of [-1,1]){
+        poly([-80+d*13,-119,-110+d*45,-162,-148+d*70,-173+sin(t*4)*9],null,dark,5);
+        poly([-88,-70,-146,-31,-189-hit*18,-71,-153,-54,-108,-90],p[1],rim,3);
+      }
+      eye(-93,-91);
+    }
+    c.restore();
+    if(v.warning||v.strike){
+      const x=v.x,y=v.y,u=v.strike?1:v.windup;
+      c.fillStyle=vgrad(y-138,y,'#ff4d3700',v.strike?'#ff5244c0':'#ff795343');
+      c.fillRect(x-124,y-138,248,138);
+      poly([x-124,y-5,x+124,y-5],null,'#ff6649',5);
+      for(let d of [-1,1]){
+        const a=x+d*(124-u*115);
+        poly([a+11*d,y-43,a,y-31,a+11*d,y-19],null,'#fff3c5',4);
+      }
+    }
+  }
+  function discoveries(state){
+    const {cam,t}=state;
+    const visible=v=>v.x>=cam.x-330&&v.x<=cam.x+view.w+330&&v.y>=cam.y-80&&v.y<=cam.y+view.h+380;
+    for(const v of state.live.beasts)if(visible(v))animal(v,state.pressTime);
+    for(const v of room.sites){
+      if(!visible(v))continue;
+      c.save();c.translate(v.x,v.y);
+      const done=Terrain.found(state,v),treasure=Terrain.loot(v),rest=v.kind==='rest';
+      const tint=rest?'#94ffc7':treasure?'#ffe699':v.kind==='switch'?'#ffa77e':'#adf6ff';
+      if(!done||rest)glow(0,-75,treasure?120:78,tint);
+      if(treasure){
+        for(const d of [-1,1]){
+          leaf(0,1,85,32,d*1.06,p[1],p[3]);
+          leaf(0,0,62,24,d*.7,p[2],p[4]);
+        }
+        if(!done){
+          const h=-102+8*sin(t*3);
+          for(let i=0;i<9;i++)ellipse(45*cos(i*23+t),h+42*sin(i-t*1.4),2,3,'#fffbc9');
+          poly([0,h-34,9,h-9,30,h,9,h+9,0,h+34,-9,h+9,-30,h,-9,h-9],p[1],tint,3);
+          poly([0,h-21,6,h-5,17,h,6,h+5,0,h+21,-6,h+5,-17,h,-6,h-5],'#fff6bf');
+        }
+      }else if(rest){
+        for(let i=-2;i<=2;i++)leaf(0,0,90-12*Math.abs(i),33,i*.68,p[1],tint);
+        poly([0,-24,0,-106],null,tint,3);
+        leaf(0,-89,45,27,.91,p[3],tint);leaf(0,-89,42,23,-1.13,p[3],tint);
+        if(done)ellipse(0,-128,8,8,'#eeffce');
+      }else if(v.kind==='switch'){
+        for(let i=-1;i<=1;i++)poly([i*28,0,0,-62,i*22,done?-90:-172],null,p[2],11);
+        ellipse(0,-64,30,30,p[1],0,done?p[2]:tint,6);
+        if(!done)poly([0,-81,13,-64,0,-47,-13,-64,0,-81],null,tint,4);
+      }else{
+        poly([0,0,0,-93],null,p[0],12);
+        for(const d of [-1,1])leaf(0,0,64,22,d*1.2,p[2],p[3]);
+        if(v.kind==='sign'){
+          for(const d of [-1,1]){
+            const h=-70+16*d;
+            poly([-29*d,h-11,27*d,h-11,44*d,h,27*d,h+11,-29*d,h+11],p[1],tint,2.5);
+          }
+        }else{
+          ellipse(0,-84,30,32,p[0],0,tint,2);
+          ellipse(0,-84,21,12,null,tint,2.5);ellipse(0,-84,7,8,tint);
+        }
+      }
+      c.restore();
+    }
+  }
   function scene(ctx,state){
     const {cam}=state;
     const {w,h,scale}=view;
@@ -755,6 +896,7 @@ const Paint = (() => {
     hazards(state);
     liveTerrain(state);
     openings(state);
+    discoveries(state);
   }
 
   function layer(w,h){

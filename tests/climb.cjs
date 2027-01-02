@@ -3,7 +3,7 @@
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const load=name=>readFileSync(resolve(__dirname,'../js/'+name+'.js'),'utf8');
-const game=require('node:vm').runInThisContext(['hazards','world','terrain','movement','atlas'].map(load).join('\n')+
+const game=require('node:vm').runInThisContext(['hazards','expanses','world','terrain','movement','atlas'].map(load).join('\n')+
   '\n;({world:World,make:createMovement,atlas:Atlas,terrain:Terrain})');
 const {world,make,terrain}=game;
 const order=['sting','dash','focus','silk','light'];
@@ -79,11 +79,20 @@ function routes(room,level,{weight=true,dash=false}={}){
       if(Math.abs(ay-q.y)>700)continue;
       for(const x of new Set([lo,mid,hi,clamp(ax-90,lo,hi),clamp(ax+90,lo,hi),clamp(ax,lo,hi)])){
         if(Math.hypot(ax-x,ay-q.y)>700)continue;
-        for(const o of [-130,130,-330,330])attempt(i,x,'silk',ax+o,0);
+        for(const o of [0,-130,130,-330,330])attempt(i,x,'silk',ax+o,0);
       }
     }
   });
   const n=S.length;
+  // A merged stone can start directly under a bed. Aim past the far
+  // bank as well as at the stone's nearest edge.
+  for(const h of room.hazards.filter(h=>h.kind==='thorn'&&!h.variant)){
+    for(const d of [-1,1]){
+      const x=d===1?h.x-60:h.x+h.w+60;
+      const i=S.findIndex(q=>q.y===h.y&&x>=q.x&&x<=q.x+q.width);
+      if(i>=0)attempt(i,x,'jump',x+d*(h.w+120),0);
+    }
+  }
   // Transitive closure, one breadth-first walk per surface.
   const full=graph.map((_,i)=>{const seen=new Set([i]);for(const a of seen)for(const b of graph[a])seen.add(b);return seen});
   world.rooms[room.id]=previous;
@@ -92,12 +101,15 @@ function routes(room,level,{weight=true,dash=false}={}){
 function required(r,{floors=true}={}){
   const list=r.paths.map(d=>d.spawn.index);
   for(const m of r.buds)list.push(m[0]);
+  for(const v of r.sites)if(v.kind!=='relic')list.push(v.index);
   if(r.gift)list.push(r.gift[1]);
   if(r.exit)list.push(r.exit[1]);
   if(r.dew)list.push(r.dew[0]);
   if(r.start)list.push(r.start[0]);
   // Every broad floor must lead somewhere, not only the marked places.
   if(floors)r.surfaces.forEach((q,i)=>{
+    // Ground completely covered by thorns is not a landing.
+    if(r.hazards.some(h=>h.kind==='thorn'&&h.y===q.y&&q.x>=h.x&&q.x+q.width<=h.x+h.w))return;
     if(['rock','slab','sand'].includes(q.kind)&&q.width>=200&&q.y>=200)list.push(i);
   });
   return [...new Set(list)];

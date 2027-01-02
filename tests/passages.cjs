@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {resolve}=require('node:path');
 const {world,terrain,make}=require('node:vm').runInThisContext(
-  ['hazards','world','terrain','movement'].map(f=>readFileSync(resolve(__dirname,'../js/'+f+'.js'),'utf8')).join('\n')+
+  ['hazards','expanses','world','terrain','movement'].map(f=>readFileSync(resolve(__dirname,'../js/'+f+'.js'),'utf8')).join('\n')+
   ';({world:World,terrain:Terrain,make:createMovement})');
 function visit(r,start){
   let s={id:r.id,t:0,pressTime:0,skills:new Set([...Object.keys(world.skills),'latch']),safe:start};

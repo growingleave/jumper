@@ -5,27 +5,27 @@ const Hazards=(()=>{
     stalactite:'종유석',gust:'돌풍',worm:'지렁이',web:'거미줄'};
   const layout={
     A2:[['thorn',0,16,19]],                         // Short hop before the first rib.
-    B2:[['worm',2,45,48]],
+    B2:[['worm',0,171,174]],
     B5:[['thorn',0,15,19]],
     S1:[['sand',2,60,70,-1]],
-    S2:[['rockfall',3,94,97]],
+    S2:[['rockfall',8,273,276],['sand',5,248,267,-1]],
     S3:[['sand',0,12,23,1]],                        // Toward the funnel.
     S5:[['thorn',0,62,68]],
     F2:[['thorn',0,65,79,'cap']],
-    F3:[['thorn',0,123,129]],
-    L1:[['thorn',0,121,141,'root']],
-    U1:[['thorn',3,47,61,'root']],
+    F3:[['thorn',3,164,170]],
+    L1:[['thorn',8,211,231,'root']],
+    U1:[['thorn',11,96,110,'root']],
     R1:[['thorn',2,70,81,'dash']],                 // Dash across the return gallery.
     // Two sightings of the same burrowing animal in the spiral shaft.
-    R2:[['worm',2,60,63],['worm',5,60,63,1.55]],
+    R2:[['worm',8,95,98],['worm',14,92,95,1.55]],
     R3:[['rockfall',0,125,128]],
-    D3:[['thorn',2,78,84]],
-    D5:[['stalactite',3,127,129]],
-    W1:[['stalactite',2,32,34]],
-    W2:[['web',0,63,68],['thorn',4,43,49]],
+    D3:[['thorn',4,399,404]],
+    D5:[['stalactite',5,191,193]],
+    W1:[['stalactite',5,29,31]],
+    W2:[['web',0,180,185],['thorn',12,135,139]],
     W3:[['web',2,22,27]],
     E1:[['gust',0,72,91,-1]],
-    E2:[['gust',2,50,66,1]],
+    E2:[['gust',8,124,146,1]],
     E4:[['thorn',0,32,38]]
   };
   function reserve(id,keep){

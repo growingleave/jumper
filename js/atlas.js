@@ -1,7 +1,7 @@
 // The overview and the print plan share the same boundaries, surfaces and locks.
 const Atlas = (() => {
   const {rooms,edges,zones,skills,point}=World;
-  const X=80,Y=69;
+  const X=80,Y=64;
   const lockNames={sting:'찌르기',focus:'집중',silk:'실',dash:'대시',light:'빛',latch:'빗장'};
   const box=(x,y,w,h,fill,extra='')=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" '+extra+'/>';
   const text=(x,y,content,size,color='#e6eff4',align='start')=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="'+color+'" text-anchor="'+align+'">'+content+'</text>';
@@ -20,7 +20,7 @@ const Atlas = (() => {
     if(print){
       out+=box(-20,-5,2600,height,'#091322');
       out+=text(20,61,'뿌리 아래   /   하층 상세도',45,'#fff1ca');
-      out+=text(2533,58,'44개 방    ·    ◆  능력 계승      ♢  이슬      ◎  보스 터      ●  출구      ▣  통과 조건',27,'#d2dfed','end');
+      out+=text(2533,58,'54개 방    ·    ◆  능력     ♢  이슬     ✧  보상방     ◎  보스 터     ●  출구     ▣  통과 조건',27,'#d2dfed','end');
       out+=text(24,118,'흰 표시는 이웃 방으로 통하는 길이다.   05 하부에서 06을 돌아 05 상부로 올라간다.',25,'#acc1cf');
       out+=text(2533,118,'밝은 선은 바닥   /   붉은 빗살은 가시밭   /   민트색 화살표는 기류   /   금색 고리는 실 고리',25,'#acc1cf','end');
     }
@@ -37,7 +37,8 @@ const Atlas = (() => {
       out+='<clipPath id="'+clip+'">'+path(boundary,'white')+'</clipPath>';
       out+='<path class="tile" d="'+boundary+'" stroke="'+(here?'#fff3ad':color)+'" stroke-width="'+(here?5:2)+'" fill="'+color+'" fill-opacity="'+(here?.46:visited?.28:.14)+'"/>';
       out+=text(14,35,r.id,22,color);
-      out+=text(57,35,r.name,22,here?'#fff7a3':'#f2f6fd');
+      const size=Math.min(22,(w-62)/r.name.length);
+      out+=text(53,35,r.name,size,here?'#fff7a3':'#f2f6fd');
       if(here)out+=circle(w-19,23,8,'#ffeb8b','#fff');
       // Rock is one silhouette. Bright lines mark the places to stand.
       out+='<g clip-path="url(#'+clip+')">';
@@ -46,7 +47,7 @@ const Atlas = (() => {
         const l=tx(s.x),u=ty(s.y),len=tx(s.x+s.width)-l,wall=s.kind==='bark';
         if(['slab','rock','sand'].includes(s.kind)){
           rock+='M'+l+' '+u+'h'+len+'V'+(s.depth?ty(s.y+s.depth):h-6)+'h'+-len+'z';
-          if(s.y)floors+='M'+l+' '+u+'h'+len;
+          if(s.y&&len)floors+='M'+l+' '+u+'h'+len;
         }else if(wall)out+=box(l,u,len,ty(s.y+s.depth)-u,'#ffba6b');
         else out+=box(l,u-1,len,3,s.kind==='cap'?'#ff817e':s.kind==='shell'?'#ffba6b':color);
       }
@@ -63,7 +64,11 @@ const Atlas = (() => {
         for(let i=l;i<right;i+=5)teeth+='l2 -6 3 6';
         out+=path(teeth,'#ff675d','#ff9482',1.3);
       }
-      for(let a of r.anchors)out+=circle(tx(a[0]),ty(a[1]),6,'#252743','#ffe496');
+      for(let a of r.anchors)out+=circle(tx(a[0]),ty(a[1]),r.anchors.length>5?2:5,'#252743','#ffe496');
+      if(r.cache){
+        const done=state?.changes.has(Terrain.key(r,'site',0));
+        out+=text(w/2,(h+56)/2,done?'✓':'✧',34,done?'#8cddbb':'#ffdf80','middle');
+      }
       for(let a of r.presses)out+=path('M'+tx(a[0])+' '+(ty(a[1])-9)+'l-8 -16h16Z','#ff896e');
       for(let d of r.paths)out+=circle(tx(d.x),ty(d.y)-4,5,'#fff4ce');
       for(let mark of r.buds){
@@ -102,7 +107,7 @@ const Atlas = (() => {
     // Zone key occupies the space between the two exits.
     Object.keys(zones).forEach((code,i)=>{
       let [title,tint]=zones[code];
-      let x=770+(i%5)*215,y=34+Math.floor(i/5)*48;
+      let x=741+(i%5)*197,y=34+Math.floor(i/5)*48;
       out+=text(x,y,code+'  '+title,24,tint);
     });
     out+='</g>';
@@ -177,6 +182,15 @@ const Atlas = (() => {
       const [x,y,top]=r.seal;
       out+=path('M'+X(x)+' '+Y(y)+'V'+Y(top),'none','#f59658',6);
       out+=circle(X(state.live.nut),Y(y-62),8,'#ffce75');
+    }
+    for(const v of [...r.sites,...r.beasts]){
+      const x=X(v.x),y=Y(v.y)-10;
+      const done=v.title&&Terrain.found(state,v);
+      const icon=v.name?'!':Terrain.loot(v)?'✧':v.kind==='rest'?'♧':v.kind==='switch'?'◇':v.kind==='sign'?'↔':'◉';
+      const tint=v.name?'#ff8878':Terrain.loot(v)?'#ffe690':v.kind==='rest'?'#80ffba':v.kind==='switch'?'#ffa586':'#93d9f0';
+      out+='<g><title>'+(v.title||v.name)+(v.kind==='sign'?' · '+v.note:'')+'</title>';
+      out+=circle(x,y,9,'#071423');
+      out+=text(x,y+6,done&&v.kind!=='rest'?'✓':icon,17,done?'#87bdab':tint,'middle')+'</g>';
     }
     const x=X(state.player.x),y=Y(state.player.y)-9;
     out+=circle(x,y,17,'#ff715f55')+circle(x,y,7,'#ff6559','#fff5d7');

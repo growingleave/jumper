@@ -25,7 +25,11 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
     const candidates=room.anchors.map(anchor=>{
       const [x,y]=anchor, dx=x-a.x,dy=y-a.y+20;
       const len=Math.hypot(dx,dy);
-      const score=len+(dir&&dx*dir<-35?710:0)+(dy>0?80:0)+(a.lastHook===anchor&&len<200?800:0);
+      // A landing often sits immediately below its own ring. Prefer
+      // the next reachable ring in the selected direction.
+      const behind=dir?dx*dir<-35:pressed('down')?dy<-35:dy>35;
+      const here=len<180||a.lastHook===anchor&&len<330;
+      const score=len+(behind?740:0)+(here?840:0);
       return {anchor,len,score};
     }).filter(item=>item.len<=705).sort((a,b)=>a.score-b.score);
     return candidates[0]?.anchor;
@@ -76,7 +80,8 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
   function move(dt){
     const room=World.rooms[s.id];
     let a=s.player,dir=horizontal();
-    const {surfaces,falls}=s.live;
+    const {surfaces,falls,bins}=s.live;
+    const nearby=bins[Math.floor(a.x/320)];
     if(a.depart>0){
       a.depart-=dt;
       if(!dir)dir=a.dir;
@@ -116,7 +121,7 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
     const prevX=a.x;
     a.x=clamp(a.x+a.vx*dt,14,room.w-14);
     // Hit the sides of rock and the undersides of overhangs, even during a dash.
-    for(let i=0;i<surfaces.length;i++){
+    for(const i of nearby){
       const q=surfaces[i];
       if(q.gone||!solid(q)||a.y<=q.y+.5||a.y-45>=q.y+(q.depth||room.h))continue;
       const fromLeft=prevX<=q.x-10&&a.x>q.x-10;
@@ -147,7 +152,7 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
     const prevY=a.y;
     a.y+=a.vy*dt;
     let floor=-1;
-    for(let i=0;i<surfaces.length;i++){
+    for(const i of nearby){
       const q=surfaces[i];
       if(q.gone||i===a.drop)continue;
       const hitX=a.x>=q.x-10&&a.x<=q.x+q.width+10;
@@ -173,7 +178,8 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
         // Follow a long gallery up to a hazard, but never save on a moving
         // platform or in the path of the next strike.
         if(!['fall','raft','shell','root'].includes(q.kind)&&
-           (floor!==a.floor||Math.abs(a.x-s.safe.x)>40)&&Hazards.safe(s,a)){
+           (floor!==a.floor||Math.abs(a.x-s.safe.x)>40)&&Hazards.safe(s,a)&&
+           !s.live.beasts.some(v=>Terrain.nearBeast(v,a,70))){
           const inset=Math.min(28,q.width/2);
           s.safe={index:floor,x:clamp(a.x,q.x+inset,q.x+q.width-inset),y:q.y};
         }
@@ -206,6 +212,12 @@ function createMovement(s, {notify=()=>{},recenter=()=>{},onChange=()=>{},onCros
     Terrain.update(s,dt);
     if(s.aim)s.target=aim();
     move(s.aim?dt*.16:dt);
+    const beast=s.live.beasts.find(v=>v.strike&&Terrain.nearBeast(v,s.player));
+    if(beast){
+      place(s.safe);held.clear();
+      notify(beast.name+'  ·  붉은 흔적이 사라질 때 건너자',1.5);
+      return;
+    }
     const hazard=Hazards.hit(s,s.player);
     if(hazard){
       const {x,y}=s.player;
